@@ -131,9 +131,9 @@
             one, at the price of force at a distance that a real hand can't produce.
           </p>
           <p>
-            Following a discussion with Prof. Michael Posa, we asked: <b>does CI-MPC <em>discover</em> new, distant
-            contacts and finger gaits, or does it only adjust the contacts it already has?</b> We treated both his
-            intuition ("only near existing contacts") and the method's claims as hypotheses.
+            We asked: <b>does CI-MPC <em>discover</em> new, distant contacts and finger gaits, or does it only adjust
+            the contacts it already has?</b> We treated both the intuition that it acts "only near existing contacts"
+            and the method's claims as hypotheses.
           </p>
           <p>
             We re-implemented the planner (control-limited box-DDP [3] on the smoothed quasi-dynamic CQDC contact
@@ -142,7 +142,7 @@
             when plans transfer to physics.
           </p>
           <p>
-            <b>Short answer:</b> discovery is local, as Posa suspected. But the locality is an explicit, tunable cutoff
+            <b>Short answer:</b> discovery is local. But the locality is an explicit, tunable cutoff
             (the simulator's 25&nbsp;mm contact-detection tolerance), not a property of DDP or of the smoothing weight
             κ. Inside that radius, smoothing couples a finger to the object almost fully. Outside it, there is no
             gradient at all. The radius can be widened, at a compute cost that grows linearly with the number of
@@ -878,7 +878,7 @@
     <div class="content">
       <h3 class="title is-4">About the method</h3>
       <ul>
-        <li><b>Posa is right that discovery is local</b>: DDP gets no gradient beyond the detection tolerance, and κ doesn't
+        <li><b>Discovery is local</b>: DDP gets no gradient beyond the detection tolerance, and κ doesn't
           change the radius.</li>
         <li><b>But the radius is an explicit cutoff that can be widened</b>, and inside it the smoothed model gives nearly full
           coupling, not a weak, fading gradient. The method is better described as "local, but tunable at linear compute
