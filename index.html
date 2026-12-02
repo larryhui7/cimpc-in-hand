@@ -101,14 +101,16 @@
 <section class="hero teaser">
   <div class="container is-max-desktop">
     <div class="hero-body">
-      <video id="teaser" autoplay muted loop playsinline controls poster="./static/thumbs/01/allegro_baseline.jpg">
-        <source src="./static/videos/01/allegro_baseline.mp4" type="video/mp4">
+      <video id="teaser" autoplay muted loop playsinline controls poster="./static/thumbs/teaser/allegro_free_zero_init_hand.jpg">
+        <source src="./static/videos/teaser/allegro_free_zero_init_hand.mp4" type="video/mp4">
       </video>
       <h2 class="subtitle has-text-centered teaser-caption">
-        An Allegro hand turns a sphere a full 362° in 8&nbsp;s with the planner alone. Contact-implicit MPC re-plans every
-        0.1&nbsp;s on a <em>smoothed</em> contact model, and each action is executed in that same model (no physics, no
-        low-level controller). One finger pushes at a time; the others lift off, return and re-contact further back.
-        Panels show yaw, fingertip gaps and solve time.
+        An Allegro hand rotates a free 6-DOF sphere, held against gravity by the fingers alone, using only the planner
+        (left: oblique view, right: top view). The fingers start 10&nbsp;mm from the object and every solve starts from
+        zero controls. Contact-implicit MPC re-plans every 0.1&nbsp;s on a <em>smoothed</em> contact model, and each
+        action is executed in that same model (no physics, no low-level controller). It tracks 100% of the commanded
+        rotation with no measurable drift, and each finger re-grasps at least three times. Dots mark fingertips within
+        3&nbsp;mm of the object.
       </h2>
     </div>
   </div>
