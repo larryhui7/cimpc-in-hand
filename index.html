@@ -1,49 +1,30 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="description"
-        content="Deformable Neural Radiance Fields creates free-viewpoint portraits (nerfies) from casually captured videos.">
-  <meta name="keywords" content="Nerfies, D-NeRF, NeRF">
+        content="A reimplementation and stress test of contact-implicit MPC for dexterous in-hand manipulation: when does it discover new, distant contacts?">
+  <meta name="keywords" content="contact-implicit MPC, DDP, dexterous manipulation, finger gaiting, Drake, quasi-dynamic">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nerfies: Deformable Neural Radiance Fields</title>
+  <title>CI-MPC for Dexterous In-hand Manipulation: When Does It Discover New Contacts?</title>
 
-  <!-- Global site tag (gtag.js) - Google Analytics -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PYVRSFMDRL"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-
-    function gtag() {
-      dataLayer.push(arguments);
-    }
-
-    gtag('js', new Date());
-
-    gtag('config', 'G-PYVRSFMDRL');
-  </script>
-
-  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
-        rel="stylesheet">
-
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
   <link rel="stylesheet" href="./static/css/bulma.min.css">
-  <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
-  <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
   <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
-  <link rel="stylesheet"
-        href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
   <link rel="stylesheet" href="./static/css/index.css">
   <link rel="icon" href="./static/images/favicon.svg">
 
-  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
   <script defer src="./static/js/fontawesome.all.min.js"></script>
-  <script src="./static/js/bulma-carousel.min.js"></script>
-  <script src="./static/js/bulma-slider.min.js"></script>
-  <script src="./static/js/index.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="./static/js/index.js"></script>
 </head>
 <body>
 
-<nav class="navbar" role="navigation" aria-label="main navigation">
+<nav class="navbar is-fixed-top" role="navigation" aria-label="main navigation">
   <div class="navbar-brand">
+    <a class="navbar-item has-text-weight-bold" href="#top">CI-MPC</a>
     <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false">
       <span aria-hidden="true"></span>
       <span aria-hidden="true"></span>
@@ -52,122 +33,64 @@
   </div>
   <div class="navbar-menu">
     <div class="navbar-start" style="flex-grow: 1; justify-content: center;">
-      <a class="navbar-item" href="https://keunhong.com">
-      <span class="icon">
-          <i class="fas fa-home"></i>
-      </span>
-      </a>
-
-      <div class="navbar-item has-dropdown is-hoverable">
-        <a class="navbar-link">
-          More Research
-        </a>
-        <div class="navbar-dropdown">
-          <a class="navbar-item" href="https://hypernerf.github.io">
-            HyperNeRF
-          </a>
-          <a class="navbar-item" href="https://nerfies.github.io">
-            Nerfies
-          </a>
-          <a class="navbar-item" href="https://latentfusion.github.io">
-            LatentFusion
-          </a>
-          <a class="navbar-item" href="https://photoshape.github.io">
-            PhotoShape
-          </a>
-        </div>
-      </div>
+      <a class="navbar-item" href="#overview">Overview</a>
+      <a class="navbar-item" href="#method">Method</a>
+      <a class="navbar-item" href="#implementation">Implementation</a>
+      <a class="navbar-item" href="#experiments">Experiments</a>
+      <a class="navbar-item" href="#lessons">Lessons</a>
+      <a class="navbar-item" href="#gallery">All videos</a>
+      <a class="navbar-item" href="#references">References</a>
     </div>
-
   </div>
 </nav>
 
-
-<section class="hero">
+<section class="hero" id="top">
   <div class="hero-body">
     <div class="container is-max-desktop">
       <div class="columns is-centered">
         <div class="column has-text-centered">
-          <h1 class="title is-1 publication-title">Nerfies: Deformable Neural Radiance Fields</h1>
+          <h1 class="title is-1 publication-title">CI-MPC for Dexterous In-hand Manipulation</h1>
+          <h2 class="subtitle is-4 publication-subtitle">When does contact-implicit MPC discover new contacts?</h2>
           <div class="is-size-5 publication-authors">
-            <span class="author-block">
-              <a href="https://keunhong.com">Keunhong Park</a><sup>1</sup>,</span>
-            <span class="author-block">
-              <a href="https://utkarshsinha.com">Utkarsh Sinha</a><sup>2</sup>,</span>
-            <span class="author-block">
-              <a href="https://jonbarron.info">Jonathan T. Barron</a><sup>2</sup>,
-            </span>
-            <span class="author-block">
-              <a href="http://sofienbouaziz.com">Sofien Bouaziz</a><sup>2</sup>,
-            </span>
-            <span class="author-block">
-              <a href="https://www.danbgoldman.com">Dan B Goldman</a><sup>2</sup>,
-            </span>
-            <span class="author-block">
-              <a href="https://homes.cs.washington.edu/~seitz/">Steven M. Seitz</a><sup>1,2</sup>,
-            </span>
-            <span class="author-block">
-              <a href="http://www.ricardomartinbrualla.com">Ricardo Martin-Brualla</a><sup>2</sup>
-            </span>
+            <span class="author-block">Zihao Zhou<sup>1</sup>,</span>
+            <span class="author-block">Aashay Shah<sup>2</sup>,</span>
+            <span class="author-block">Larry Hui<sup>2</sup></span>
           </div>
-
-          <div class="is-size-5 publication-authors">
-            <span class="author-block"><sup>1</sup>University of Washington,</span>
-            <span class="author-block"><sup>2</sup>Google Research</span>
+          <div class="is-size-6 publication-authors">
+            <span class="author-block"><sup>1</sup>Department of Mechanical Engineering and Applied Mechanics,</span>
+            <span class="author-block"><sup>2</sup>GRASP Laboratory, University of Pennsylvania</span>
           </div>
+          <div class="is-size-6 publication-venue-line">MEAM 5170: Control and Optimization with Applications to Robotics · Fall 2026</div>
 
           <div class="column has-text-centered">
             <div class="publication-links">
-              <!-- PDF Link. -->
               <span class="link-block">
-                <a href="https://arxiv.org/pdf/2011.12948"
+                <a href="https://github.com/larryhui7/CI-MPC-for-Dexterous-In-Hand-Manipulation"
                    class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="fas fa-file-pdf"></i>
-                  </span>
-                  <span>Paper</span>
-                </a>
-              </span>
-              <span class="link-block">
-                <a href="https://arxiv.org/abs/2011.12948"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="ai ai-arxiv"></i>
-                  </span>
-                  <span>arXiv</span>
-                </a>
-              </span>
-              <!-- Video Link. -->
-              <span class="link-block">
-                <a href="https://www.youtube.com/watch?v=MrKrnHhk8IA"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="fab fa-youtube"></i>
-                  </span>
-                  <span>Video</span>
-                </a>
-              </span>
-              <!-- Code Link. -->
-              <span class="link-block">
-                <a href="https://github.com/google/nerfies"
-                   class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="fab fa-github"></i>
-                  </span>
+                  <span class="icon"><i class="fab fa-github"></i></span>
                   <span>Code</span>
-                  </a>
+                </a>
               </span>
-              <!-- Dataset Link. -->
               <span class="link-block">
-                <a href="https://github.com/google/nerfies/releases/tag/0.1"
+                <a href="./static/poster.pdf" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fas fa-file-pdf"></i></span>
+                  <span>Poster</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="#gallery" class="button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fas fa-film"></i></span>
+                  <span>82 Videos</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="https://doi.org/10.1109/IROS58592.2024.10801751"
                    class="external-link button is-normal is-rounded is-dark">
-                  <span class="icon">
-                      <i class="far fa-images"></i>
-                  </span>
-                  <span>Data</span>
-                  </a>
+                  <span class="icon"><i class="fas fa-book"></i></span>
+                  <span>Original paper (Jiang et al.)</span>
+                </a>
+              </span>
             </div>
-
           </div>
         </div>
       </div>
@@ -178,307 +101,1584 @@
 <section class="hero teaser">
   <div class="container is-max-desktop">
     <div class="hero-body">
-      <video id="teaser" autoplay muted loop playsinline height="100%">
-        <source src="./static/videos/teaser.mp4"
-                type="video/mp4">
+      <video id="teaser" autoplay muted loop playsinline controls poster="./static/thumbs/05/dg3fm_physics_contact.jpg">
+        <source src="./static/videos/05/dg3fm_physics_contact.mp4" type="video/mp4">
       </video>
-      <h2 class="subtitle has-text-centered">
-        <span class="dnerf">Nerfies</span> turns selfie videos from your phone into
-        free-viewpoint
-        portraits.
+      <h2 class="subtitle has-text-centered teaser-caption">
+        A Tesollo DG-3F-M turns a sphere a full turn in 8 s with an emergent finger gait, simulated in second-order
+        Drake physics. Contact-implicit MPC plans on a <em>smoothed</em> contact model at 10&nbsp;Hz; the paper's
+        contact controller tracks the planned forces at 100&nbsp;Hz. Panels show yaw, fingertip gaps and measured
+        contact forces.
       </h2>
     </div>
   </div>
 </section>
 
-
-<section class="hero is-light is-small">
-  <div class="hero-body">
-    <div class="container">
-      <div id="results-carousel" class="carousel results-carousel">
-        <div class="item item-steve">
-          <video poster="" id="steve" autoplay controls muted loop playsinline height="100%">
-            <source src="./static/videos/steve.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-chair-tp">
-          <video poster="" id="chair-tp" autoplay controls muted loop playsinline height="100%">
-            <source src="./static/videos/chair-tp.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-shiba">
-          <video poster="" id="shiba" autoplay controls muted loop playsinline height="100%">
-            <source src="./static/videos/shiba.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-fullbody">
-          <video poster="" id="fullbody" autoplay controls muted loop playsinline height="100%">
-            <source src="./static/videos/fullbody.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-blueshirt">
-          <video poster="" id="blueshirt" autoplay controls muted loop playsinline height="100%">
-            <source src="./static/videos/blueshirt.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-mask">
-          <video poster="" id="mask" autoplay controls muted loop playsinline height="100%">
-            <source src="./static/videos/mask.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-coffee">
-          <video poster="" id="coffee" autoplay controls muted loop playsinline height="100%">
-            <source src="./static/videos/coffee.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <div class="item item-toby">
-          <video poster="" id="toby" autoplay controls muted loop playsinline height="100%">
-            <source src="./static/videos/toby2.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-
-<section class="section">
+<!-- ================================================================= OVERVIEW -->
+<section class="section" id="overview">
   <div class="container is-max-desktop">
-    <!-- Abstract. -->
     <div class="columns is-centered has-text-centered">
       <div class="column is-four-fifths">
-        <h2 class="title is-3">Abstract</h2>
+        <h2 class="title is-3">Overview</h2>
         <div class="content has-text-justified">
           <p>
-            We present the first method capable of photorealistically reconstructing a non-rigidly
-            deforming scene using photos/videos captured casually from mobile phones.
+            Turning an object far in the hand needs <b>finger gaiting</b>: a combinatorial search over which fingers
+            touch, where and when. <b>Contact-implicit MPC</b> (CI-MPC) [1] avoids that search by smoothing contact,
+            so a gradient-based optimizer (DDP) can make and break contacts on its own, with no predefined contact
+            sequence. But in exact contact, a finger that isn't touching has <em>zero</em> gradient. Smoothing gives it
+            one, at the price of force at a distance that a real hand can't produce.
           </p>
           <p>
-            Our approach augments neural radiance fields
-            (NeRF) by optimizing an
-            additional continuous volumetric deformation field that warps each observed point into a
-            canonical 5D NeRF.
-            We observe that these NeRF-like deformation fields are prone to local minima, and
-            propose a coarse-to-fine optimization method for coordinate-based models that allows for
-            more robust optimization.
-            By adapting principles from geometry processing and physical simulation to NeRF-like
-            models, we propose an elastic regularization of the deformation field that further
-            improves robustness.
+            Following a discussion with Prof. Michael Posa, we asked: <b>does CI-MPC <em>discover</em> new, distant
+            contacts and finger gaits, or does it only adjust the contacts it already has?</b> We treated both his
+            intuition ("only near existing contacts") and the method's claims as hypotheses.
           </p>
           <p>
-            We show that <span class="dnerf">Nerfies</span> can turn casually captured selfie
-            photos/videos into deformable NeRF
-            models that allow for photorealistic renderings of the subject from arbitrary
-            viewpoints, which we dub <i>"nerfies"</i>. We evaluate our method by collecting data
-            using a
-            rig with two mobile phones that take time-synchronized photos, yielding train/validation
-            images of the same pose at different viewpoints. We show that our method faithfully
-            reconstructs non-rigidly deforming scenes and reproduces unseen views with high
-            fidelity.
+            We re-implemented the planner (control-limited box-DDP [3] on the smoothed quasi-dynamic CQDC contact
+            model [2]) on two hands, a 3-finger Tesollo DG-3F-M and a 4-finger Allegro. We added a second-order Drake [4]
+            physics plant with five low-level controllers and ran <b>nine experiments</b> on what limits discovery and
+            when plans transfer to physics.
+          </p>
+          <p>
+            <b>Short answer:</b> discovery is local, as Posa suspected. But the locality is an explicit, tunable cutoff
+            (the simulator's 25&nbsp;mm contact-detection tolerance), not a property of DDP or of the smoothing weight
+            κ. Inside that radius, smoothing couples a finger to the object almost fully. Outside it, there is no
+            gradient at all. The radius can be widened, at a compute cost that grows linearly with the number of
+            contact pairs.
           </p>
         </div>
       </div>
     </div>
-    <!--/ Abstract. -->
 
-    <!-- Paper video. -->
-    <div class="columns is-centered has-text-centered">
-      <div class="column is-four-fifths">
-        <h2 class="title is-3">Video</h2>
-        <div class="publication-video">
-          <iframe src="https://www.youtube.com/embed/MrKrnHhk8IA?rel=0&amp;showinfo=0"
-                  frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>
-        </div>
-      </div>
+    <figure class="figure-block">
+      <img src="./static/images/hands.png" alt="DG-3F-M turning a valve and Allegro rotating a sphere">
+      <figcaption>The two hands. Left: Tesollo DG-3F-M (3 fingers × 4 joints) turning a valve.
+        Right: Allegro (4 × 4) rotating a sphere.</figcaption>
+    </figure>
+
+    <h3 class="title is-4 has-text-centered findings-title">Key findings</h3>
+    <div class="columns is-multiline findings">
+      <div class="column is-half"><div class="finding">
+        <span class="finding-num">1</span>
+        <p><b>Discovery reaches exactly as far as the 25&nbsp;mm detection cutoff, for every κ.</b>
+          Success is 100&nbsp;% from 1 to 20&nbsp;mm and 0&nbsp;% from 25&nbsp;mm on, for κ = 30 to 1000. Raising the
+          tolerance to 50 or 100&nbsp;mm extends discovery to at least 40&nbsp;mm.</p>
+      </div></div>
+      <div class="column is-half"><div class="finding">
+        <span class="finding-num">2</span>
+        <p><b>Finger gaiting is genuinely planned, but the homing cost drives it.</b>
+          A single 8&nbsp;s plan already contains 3–4 re-grasps per finger, and every release is predicted in advance.
+          Without the homing cost there are no re-grasps at all.</p>
+      </div></div>
+      <div class="column is-half"><div class="finding">
+        <span class="finding-num">3</span>
+        <p><b>Much of the planned "manipulation" is force at a distance</b>: 33&nbsp;% of object torque at baseline,
+          97&nbsp;% at κ = 10. Yet closed-loop MPC executed in the exact, unsmoothed model still succeeds for every κ
+          from 10 to 1000.</p>
+      </div></div>
+      <div class="column is-half"><div class="finding">
+        <span class="finding-num">4</span>
+        <p><b>In physics, planned forces transfer and planned joint motions don't.</b>
+          Tracking the planned joints with PD rotates the object 0°, because the fingers hover. Every controller that
+          feeds the planned forces forward reaches the commanded speed, and plan and physics agree on the contact mode
+          in 92.5&nbsp;% of finger-steps.</p>
+      </div></div>
+      <div class="column is-half"><div class="finding">
+        <span class="finding-num">5</span>
+        <p><b>The low-level controller matters as much as the planner, depending on the hand.</b>
+          49 of 51 gain settings work on the DG-3F-M, but only 10 of 51 on the Allegro. The paper's contact controller
+          has no nominal advantage over OSC, but a real one under friction, damping and delay mismatch.</p>
+      </div></div>
+      <div class="column is-half"><div class="finding">
+        <span class="finding-num">6</span>
+        <p><b>With a free object and real gravity, the planned gait drops it.</b>
+          The planning model holds the sphere with smoothed contact from a distance. In physics it falls, or slides onto
+          the hand, at the first planned finger release. Nonlocal discovery also costs compute: a 100&nbsp;mm radius is
+          22× slower.</p>
+      </div></div>
     </div>
-    <!--/ Paper video. -->
   </div>
 </section>
 
-
-<section class="section">
+<!-- ================================================================= METHOD -->
+<section class="section section-alt" id="method">
   <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">Method</h2>
 
-    <div class="columns is-centered">
+    <figure class="figure-block">
+      <img src="./static/images/block_diagram.png" alt="CI-MPC block diagram">
+      <figcaption>CI-MPC of Jiang et al. [1], redrawn with their equation numbers. The high level (top) plans with DDP
+        on the smoothed contact dynamics; the low level (bottom) turns the plan into joint torques.</figcaption>
+    </figure>
 
-      <!-- Visual Effects. -->
-      <div class="column">
-        <div class="content">
-          <h2 class="title is-3">Visual Effects</h2>
-          <p>
-            Using <i>nerfies</i> you can create fun visual effects. This Dolly zoom effect
-            would be impossible without nerfies since it would require going through a wall.
-          </p>
-          <video id="dollyzoom" autoplay controls muted loop playsinline height="100%">
-            <source src="./static/videos/dollyzoom-stacked.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
+    <div class="content">
+      <h3 class="title is-4">Task and systems</h3>
+      <p>
+        The hand rotates a 4&nbsp;cm-radius sphere about the vertical axis at a commanded
+        \(\omega_{\mathrm{ref}} = 0.79\) rad/s (362° in 8&nbsp;s). Unless stated otherwise, the sphere sits on a
+        damped vertical hinge (the paper's <em>RotZ</em> system, Fig.&nbsp;4a), and the hand is the DG-3F-M.
+        Experiment 07 removes constraints step by step: hinge → slide (x + yaw) → planar (x, y, yaw) → free object on
+        a pedestal → free 6-DOF sphere held only by the fingers. The code also includes a spoked valve on a hinge.
+      </p>
+
+      <h3 class="title is-4">Quasi-dynamic contact model and smoothing</h3>
+      <p>
+        Following Pang et al. [2], inertia is neglected. Each step (\(h = 0.1\) s) commands the joints to
+        \(q_a + u\), and the motion \(v\) solves a convex program (CQDC) that keeps contact \(i\), with gap
+        \(\phi_i\), in its friction cone. Smoothing replaces the contact constraints with a log barrier of weight
+        \(1/\kappa\):
+      </p>
+      \[ v^\star = \arg\min_v \ \tfrac12 v^\top Q v + b(u)^\top v - \tfrac{1}{\kappa}\sum_i \log \psi_i(v;\phi_i). \]
+      <p>
+        Every contact then pushes even across a gap, with force \(\lambda_i = 1/(\kappa\,\psi_i(v^\star;\phi_i)) > 0\),
+        so \(\partial f_\kappa/\partial u \neq 0\) before contact. As \(\kappa\to\infty\) this becomes exact contact.
+        This is how CI-MPC gets a gradient toward contacts it doesn't have yet.
+      </p>
+      <div class="notification is-warning is-light">
+        <b>Detection cutoff.</b> The simulator (qsim) only includes finger–object pairs closer than its
+        <code>contact_detection_tolerance</code>, 25&nbsp;mm by default. Beyond that, the barrier <em>and its
+        gradient</em> are exactly zero. This one hyperparameter turned out to set the discovery radius.
       </div>
-      <!--/ Visual Effects. -->
 
-      <!-- Matting. -->
-      <div class="column">
-        <h2 class="title is-3">Matting</h2>
-        <div class="columns is-centered">
-          <div class="column content">
-            <p>
-              As a byproduct of our method, we can also solve the matting problem by ignoring
-              samples that fall outside of a bounding box during rendering.
-            </p>
-            <video id="matting-video" controls playsinline height="100%">
-              <source src="./static/videos/matting.mp4"
-                      type="video/mp4">
-            </video>
-          </div>
+      <h3 class="title is-4">High level: CI-MPC planner (10 Hz)</h3>
+      <p>
+        Every 0.1&nbsp;s the planner optimizes the next \(N = 10\) steps (1&nbsp;s) of finger motion and contact forces
+        with control-limited <b>box-DDP</b> (Tassa et al. [3]) on the smoothed dynamics \(x_{k+1} = f_\kappa(x_k,u_k)\),
+        with \(q_o\) the object and \(q_a\) the hand:
+      </p>
+      \[ \min_{U}\ \sum_k \underbrace{\|q_{o,k}-q_{o,k}^{\mathrm{ref}}\|^2_{W_o}}_{C_o:\ \text{track object}}
+        + \underbrace{\|q_{a,k}-q_a^{\mathrm{nom}}\|^2_{W_r}}_{C_r:\ \text{homing}}
+        + \underbrace{\|u_k\|^2_{R}}_{C_u:\ \text{effort}}
+        \quad \text{s.t.}\ \ |u_k| \le u_{\max},\ \ q_a + u_k \in [q^{\mathrm{lo}}, q^{\mathrm{hi}}]. \]
+      <p>
+        Box-DDP solves a small box-constrained QP for the feedforward step at every stage of the backward pass, instead
+        of using \(k = -Q_{uu}^{-1}Q_u\). Feedback gains on clamped controls are zeroed. We added the joint-limit term
+        to the box (Jiang et al. have no joint limits). MPC applies \(u_0\), shifts the plan as the next warm start and
+        re-solves. Defaults: κ = 100, \(u_{\max}\) = 0.05 rad, trivial (zero) initial warm start.
+      </p>
 
-        </div>
+      <h3 class="title is-4">Low level: turning plans into torques (100 Hz)</h3>
+      <p>
+        In the quasi-dynamic model, \(u_0\) is applied directly as a joint-position step. A second-order plant needs
+        torques, so something has to sit between the 10&nbsp;Hz plan and the robot. The paper's <b>contact
+        controller</b> (Eqs. 6–19) models each contact as a spring, \(F_e = K_c\,d\boldsymbol p_{c,r}\). That makes the
+        state \(\tilde x = [\xi;\xi_d;F_e]\) (joint angles, commanded joints, contact force) linear in
+        \(\tilde u = \dot\xi_d\), so tracking the planned joints and forces is a linear-quadratic problem solved exactly
+        at every step, followed by
+        \(\tau = \tau_g + K_r(\xi_d-\xi) + D_r(\dot\xi_d-\dot\xi) + J^\top \bar F_e\).
+        We compared it with four alternatives:
+      </p>
+      <div class="table-container">
+      <table class="table is-fullwidth is-striped is-narrow">
+        <thead><tr><th>Controller</th><th>Torque command</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>PD</td><td>joint PD on the planned joints \(\bar\xi\), no force term</td><td>[1] "w/o ctrl"</td></tr>
+          <tr><td>FF+torque</td><td>PD on \(\bar\xi\) plus \(J^\top\bar F_e\) as torque</td><td>[1]</td></tr>
+          <tr><td>FF+pos</td><td>PD to \(\bar\xi + K_r^{-1}J^\top\bar F_e\) (force as a joint offset)</td><td>[1]</td></tr>
+          <tr><td>Contact ctrl.</td><td>LQ tracking (18) gives \(\xi_d\), then (19); closes a loop on <em>measured</em> force</td><td>[1]</td></tr>
+          <tr><td>OSC</td><td>\(\tau_g + \sum_i J_i^\top[\Lambda_i(\omega^2 e_i + 2\omega\dot e_i) + \bar F_{e,i}] + N^\top\tau_0\)</td><td>ours</td></tr>
+        </tbody>
+      </table>
       </div>
-    </div>
-    <!--/ Matting. -->
 
-    <!-- Animation. -->
-    <div class="columns is-centered">
-      <div class="column is-full-width">
-        <h2 class="title is-3">Animation</h2>
-
-        <!-- Interpolating. -->
-        <h3 class="title is-4">Interpolating states</h3>
-        <div class="content has-text-justified">
-          <p>
-            We can also animate the scene by interpolating the deformation latent codes of two input
-            frames. Use the slider here to linearly interpolate between the left frame and the right
-            frame.
-          </p>
-        </div>
-        <div class="columns is-vcentered interpolation-panel">
-          <div class="column is-3 has-text-centered">
-            <img src="./static/images/interpolate_start.jpg"
-                 class="interpolation-image"
-                 alt="Interpolate start reference image."/>
-            <p>Start Frame</p>
-          </div>
-          <div class="column interpolation-video-column">
-            <div id="interpolation-image-wrapper">
-              Loading...
-            </div>
-            <input class="slider is-fullwidth is-large is-info"
-                   id="interpolation-slider"
-                   step="1" min="0" max="100" value="0" type="range">
-          </div>
-          <div class="column is-3 has-text-centered">
-            <img src="./static/images/interpolate_end.jpg"
-                 class="interpolation-image"
-                 alt="Interpolation end reference image."/>
-            <p class="is-bold">End Frame</p>
-          </div>
-        </div>
-        <br/>
-        <!--/ Interpolating. -->
-
-        <!-- Re-rendering. -->
-        <h3 class="title is-4">Re-rendering the input video</h3>
-        <div class="content has-text-justified">
-          <p>
-            Using <span class="dnerf">Nerfies</span>, you can re-render a video from a novel
-            viewpoint such as a stabilized camera by playing back the training deformations.
-          </p>
-        </div>
-        <div class="content has-text-centered">
-          <video id="replay-video"
-                 controls
-                 muted
-                 preload
-                 playsinline
-                 width="75%">
-            <source src="./static/videos/replay.mp4"
-                    type="video/mp4">
-          </video>
-        </div>
-        <!--/ Re-rendering. -->
-
+      <h3 class="title is-4">Three plants to execute in</h3>
+      <p>The planner always uses the smoothed model. What changes is where its actions are executed:</p>
+      <div class="table-container">
+      <table class="table is-fullwidth is-striped is-narrow">
+        <thead><tr><th>Plant</th><th>Force across a gap?</th><th>Inertia?</th><th>What it tests</th><th>Used in</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag plant-model">planning model</span> smoothed CQDC, the planner's own model</td><td>yes, within 25&nbsp;mm</td><td>no</td><td>the planner solves the task under its own assumptions</td><td>01–04, 07, 09</td></tr>
+          <tr><td><span class="tag plant-exact">exact CQDC</span> same model, κ → ∞</td><td>no</td><td>no</td><td>whether plans survive without force at a distance</td><td>01, 05, 07</td></tr>
+          <tr><td><span class="tag plant-physics">Drake physics</span> MultibodyPlant, compliant point contact</td><td>no</td><td>yes</td><td>transfer to second-order dynamics, through a low-level controller</td><td>05, 06, 08</td></tr>
+        </tbody>
+      </table>
       </div>
     </div>
-    <!--/ Animation. -->
-
-
-    <!-- Concurrent Work. -->
-    <div class="columns is-centered">
-      <div class="column is-full-width">
-        <h2 class="title is-3">Related Links</h2>
-
-        <div class="content has-text-justified">
-          <p>
-            There's a lot of excellent work that was introduced around the same time as ours.
-          </p>
-          <p>
-            <a href="https://arxiv.org/abs/2104.09125">Progressive Encoding for Neural Optimization</a> introduces an idea similar to our windowed position encoding for coarse-to-fine optimization.
-          </p>
-          <p>
-            <a href="https://www.albertpumarola.com/research/D-NeRF/index.html">D-NeRF</a> and <a href="https://gvv.mpi-inf.mpg.de/projects/nonrigid_nerf/">NR-NeRF</a>
-            both use deformation fields to model non-rigid scenes.
-          </p>
-          <p>
-            Some works model videos with a NeRF by directly modulating the density, such as <a href="https://video-nerf.github.io/">Video-NeRF</a>, <a href="https://www.cs.cornell.edu/~zl548/NSFF/">NSFF</a>, and <a href="https://neural-3d-video.github.io/">DyNeRF</a>
-          </p>
-          <p>
-            There are probably many more by the time you are reading this. Check out <a href="https://dellaert.github.io/NeRF/">Frank Dellart's survey on recent NeRF papers</a>, and <a href="https://github.com/yenchenlin/awesome-NeRF">Yen-Chen Lin's curated list of NeRF papers</a>.
-          </p>
-        </div>
-      </div>
-    </div>
-    <!--/ Concurrent Work. -->
-
   </div>
 </section>
 
+<!-- ================================================================= IMPLEMENTATION -->
+<section class="section" id="implementation">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">Implementation</h2>
+    <div class="content">
+      <p>
+        Everything is in Python on top of <b>Drake 1.58</b> and <b>qsim</b> (pinned to commit <code>c917755</code>
+        and patched to build on Drake 1.58, plus a fix for a crash when computing gradients with no contacts). qsim's
+        C++ core evaluates the smoothed CQDC step and its derivatives \(f\), \(f_x\), \(f_u\). The DDP is our own
+        (no Crocoddyl). One <code>./setup.sh</code> builds the environment in 1–2 minutes.
+      </p>
+      <div class="table-container">
+      <table class="table is-fullwidth is-narrow">
+        <thead><tr><th>File</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td><code>core/ccp.py</code></td><td>Contact model, Eq. (2): smoothed CQDC via <code>qsim_cpp</code>; returns \(f\), \(f_x\), \(f_u\) and contact forces.</td></tr>
+          <tr><td><code>core/mpc.py</code></td><td>Costs (Eqs. 3–5), box-DDP with a projected-Newton box QP (Tassa, App. I), joint-limit-aware bounds, warm-start shift.</td></tr>
+          <tr><td><code>core/scene.py</code></td><td>Hand models, generated planning and visual models, grasp IK, Meshcat. Object systems: hinge, slide, planar, supported, free, valve.</td></tr>
+          <tr><td><code>core/run_rotz.py</code>, <code>run_free.py</code>, <code>run_valve.py</code></td><td>Baseline CLIs: inspect the scene, check single steps, check gradients against finite differences, one DDP solve, closed-loop MPC.</td></tr>
+          <tr><td><code>core/lab.py</code></td><td>Experiment harness: closed-loop MPC with hooks (plant, warm start, observation, perturbation), metrics (gait, anticipation, far-field torque), parallel map.</td></tr>
+          <tr><td><code>core/sim.py</code></td><td>Second-order Drake plant and the five low-level controllers.</td></tr>
+          <tr><td><code>core/render.py</code></td><td>Offscreen VTK rendering of logged runs to MP4 (the videos on this page).</td></tr>
+          <tr><td><code>experiments/01…09/</code></td><td>One <code>run.py</code> per experiment (fixed seeds, parameters at the top), a <code>TAKEAWAYS.md</code> and <code>results/</code>.</td></tr>
+        </tbody>
+      </table>
+      </div>
 
-<section class="section" id="BibTeX">
+      <h3 class="title is-4">Checks we relied on</h3>
+      <ul>
+        <li><b>Gradients</b>: \(f_x\) and \(f_u\) from qsim are checked against central finite differences
+          (<code>run_rotz.py grad</code>).</li>
+        <li><b>Refactor safety</b>: after moving the original scripts, one DDP solve still gives 54 iterations, cost 0.0906
+          and 45.236°, as before. The experiment harness reproduces the original closed loop exactly (difference 0.0).</li>
+        <li><b>Reproducibility</b>: every experiment uses fixed seeds, and closed-loop MPC is run twice to confirm
+          identical results.</li>
+      </ul>
+
+      <h3 class="title is-4">How the physics plant differs from the paper</h3>
+      <ul>
+        <li>Compliant point contact (Hunt–Crossley, stiffness 3×10<sup>4</sup> N/m), not hydroelastic; 1&nbsp;ms time
+          step, low-level control at 100&nbsp;Hz.</li>
+        <li>Effort limit 10&nbsp;N·m nominal, although the DG-3F-M's URDF says 2&nbsp;N·m. Plans imply 3–7&nbsp;N·m;
+          experiment 08 shows 2&nbsp;N·m still works on the hinge.</li>
+        <li>Contact-controller weights were tuned once on the nominal DG-3F-M case (\(W_F\) = 0.01, \(W_u\) = 30). The
+          paper's discrete model (17) omits the feedforward term that its control law (19) applies; we follow (19).</li>
+        <li>If qsim can't plan from a penetrating measured state, the shifted previous plan is used and the failure is
+          counted. This turned out to be the main physics failure mode.</li>
+        <li>The plant shares the planner's geometry: it's a simulator, not hardware.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================= EXPERIMENTS -->
+<section class="section section-alt" id="experiments">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">Experiments</h2>
+    <p class="has-text-centered intro-note">
+      Nine experiments, each one script with fixed seeds. Videos play while they're on screen. Each shows an oblique
+      and a top view (dots mark fingertips within 3&nbsp;mm of the object) and timelines of yaw, fingertip gaps and
+      force, drift or solve time. Tags give the hand, the plant and the object.
+    </p>
+
+    <!-- 01 -->
+    <div class="experiment" id="exp01">
+      <h3 class="title is-4"><span class="exp-num">01</span> Finger gaiting: planned, but driven by the homing cost</h3>
+      <div class="content">
+        <p><b>Question.</b> What produces finger gaiting, and is it planned or an artifact of replanning?
+          <b>Varied:</b> homing weight \(W_r\), joint limits, κ, speed, input bound, horizon; single long plans vs MPC.</p>
+        <ul>
+          <li><b>Baseline works in the planning model</b>: 362° in 8&nbsp;s with 0.02° mean error, and strictly one finger in
+            contact at a time. On a hinge, one pusher is enough.</li>
+          <li><b>Why fingers let go.</b> During the return stroke, a finger lifted 7–14&nbsp;mm still drags the object
+            backwards (−0.05 to −0.3 N·m) through the smoothed model. Lifting off is how the optimizer limits that drag.
+            Warm-starting DDP from "keep pushing" at every release starts at 13× the cost and converges back to
+            releasing: it's the optimum, not a local-minimum trap.</li>
+          <li><b>Planned, not just replanned.</b> Every release and re-contact in MPC was predicted by an earlier plan
+            (median lead 3 steps for releases, 5 for re-contacts). A single N = 80 plan contains 3–4 re-grasps per finger.</li>
+          <li><b>Homing drives gaiting.</b> With \(W_r = 0\) there are no re-grasps, and rotation stalls at 81&nbsp;% at the
+            joint limits. With relaxed limits it reaches 100&nbsp;%, still with no re-grasps. More \(W_r\) gives more
+            re-grasps (12 at \(W_r\) = 3).</li>
+          <li><b>κ.</b> In the planning model, gaiting appears only for κ ∈ [30, 300]. κ = 10 rotates the object almost
+            entirely by force at a distance (97&nbsp;% of torque). <b>But executed in the exact plant, every κ from 10 to 1000
+            still rotates fully with real gaiting.</b> Closed-loop replanning turns force-at-a-distance plans into real
+            touch–push–release cycles. Smoothing costs tracking accuracy (8× worse at κ = 10), not success.</li>
+        </ul>
+      </div>
+      <figure class="figure-block narrow">
+        <img src="./static/images/homing.png" alt="Re-grasps vs homing weight">
+        <figcaption>Re-grasps in a 362° rotation vs the homing weight \(W_r\) (DG-3F-M, planning model).</figcaption>
+      </figure>
+      <div class="columns">
+        <div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/01/dg3fm_baseline.jpg">
+    <source src="./static/videos/01/dg3fm_baseline.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Baseline (κ = 100, N = 10)</b>: rotation 100%, min re-grasps 2, far torque 33%, mean solve 542 ms</p>
+  </figcaption>
+</figure></div>
+        <div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/01/dg3fm_no_homing.jpg">
+    <source src="./static/videos/01/dg3fm_no_homing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>No homing cost (W_r = 0)</b>: rotation 81%, min re-grasps 0, far torque 18%, mean solve 1664 ms</p>
+  </figcaption>
+</figure></div>
+      </div>
+    </div>
+
+    <!-- 02 -->
+    <div class="experiment" id="exp02">
+      <h3 class="title is-4"><span class="exp-num">02</span> Contact-mode discovery: exactly as far as the cutoff</h3>
+      <div class="content">
+        <p><b>Question.</b> How far away can a finger start and still be brought into contact? Does κ change the radius?
+          <b>Setup:</b> fingers opened to a gap of 1–40&nbsp;mm; homing reference = the open start pose, so the homing cost
+          can't pull the fingers in.</p>
+        <ul>
+          <li><b>Gradient vs distance.</b> We predicted \(\partial\theta/\partial u \propto 1/(\kappa\phi^2)\), and that was
+            wrong. For κ ≤ 100 the sensitivity stays ≈ 1 rad/rad out to 10–20&nbsp;mm (the object just follows the
+            finger), and only κ ≥ 1000 decays. Every curve drops to <b>exactly zero</b> at 25&nbsp;mm.</li>
+          <li><b>Closed loop.</b> Success is 100&nbsp;% from 1 to 20&nbsp;mm and 0&nbsp;% from 25&nbsp;mm, for κ = 30, 100, 300
+            and 1000. <b>κ has no measurable effect on the discovery radius; the detection tolerance sets it.</b> A 10&nbsp;mm
+            tolerance fails from 15&nbsp;mm, while 50 and 100&nbsp;mm succeed out to 40&nbsp;mm.</li>
+          <li><b>The homing confound.</b> With the homing reference set to the grasp (as in the paper's setup), discovery
+            succeeds at every distance, even past the cutoff. The cost does the discovering, not the contact model.</li>
+          <li><b>New contacts only when the cost asks for them.</b> A third finger retracted 5–40&nbsp;mm never joins while
+            two fingers suffice, even from 5&nbsp;mm.</li>
+          <li><b>Knife edge at the boundary.</b> At exactly 25&nbsp;mm, two starts that differ by 5×10<sup>−7</sup> rad give
+            0&nbsp;% and 98&nbsp;%. Random initial controls rescue 6 of 10 runs there (7 of 10 in a rerun with the same
+            seeds), because the first random moves bring a finger inside the tolerance.</li>
+        </ul>
+      </div>
+      <figure class="figure-block">
+        <img src="./static/images/discovery.png" alt="Planner gradient and closed-loop success vs gap">
+        <figcaption>(a) Planner gradient vs finger–object gap: no gradient past the cutoff, for any κ. (b) Closed-loop
+          success vs initial gap (planning model). A 100&nbsp;mm cutoff extends discovery, at 6.1&nbsp;s per step instead of
+          0.27&nbsp;s.</figcaption>
+      </figure>
+      <div class="columns">
+        <div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/02/dg3fm_gap15mm.jpg">
+    <source src="./static/videos/02/dg3fm_gap15mm.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Fingers start 15 mm away</b>: rotation 100%, min re-grasps 1, far torque 31%, mean solve 1825 ms</p>
+  </figcaption>
+</figure></div>
+        <div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/02/dg3fm_gap30mm.jpg">
+    <source src="./static/videos/02/dg3fm_gap30mm.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Fingers start 30 mm away (past the 25 mm cutoff)</b>: rotation 0%, min re-grasps 0, no contact, mean solve 12 ms</p>
+  </figcaption>
+</figure></div>
+      </div>
+    </div>
+
+    <!-- 03 -->
+    <div class="experiment" id="exp03">
+      <h3 class="title is-4"><span class="exp-num">03</span> Prediction horizon</h3>
+      <div class="content">
+        <p><b>Question.</b> How much lookahead do discovery and gaiting need? <b>Varied:</b> N = 1–30 and the step size h.</p>
+        <ul>
+          <li><b>Every horizon N = 1–30 rotates fully</b> on the hinge. Gaiting needs about 1&nbsp;s of horizon to be well
+            formed: minimum re-grasps per finger go 0 (N = 1) → 1 (N = 2–8) → 2 (N ≥ 10).</li>
+          <li><b>Short horizons return fingers too early</b>: they touch down before getting back to nominal. Longer ones
+            overshoot and take longer strokes.</li>
+          <li><b>Step size matters, not just duration.</b> At a fixed 1&nbsp;s horizon, h = 0.05 / 0.1 / 0.2&nbsp;s gives
+            16 / 6 / 3 re-grasps, and 19 / 33 / up to 59&nbsp;% of torque from fingers beyond 3&nbsp;mm. A plausible cause
+            (not tested separately) is that h enters the barrier through the slack φ/h.</li>
+          <li><b>A longer horizon speeds up discovery near the edge but can't extend it</b>: there's no gradient past the
+            cutoff to look ahead with.</li>
+          <li>Solve time grows about linearly with N, from 113&nbsp;ms (N = 1) to 2.1&nbsp;s (N = 30).</li>
+        </ul>
+      </div>
+      <div class="columns">
+        <div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/03/dg3fm_N2.jpg">
+    <source src="./static/videos/03/dg3fm_N2.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Horizon N = 2 (0.2 s)</b>: rotation 100%, min re-grasps 1, far torque 40%, mean solve 228 ms</p>
+  </figcaption>
+</figure></div>
+        <div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/03/allegro_N2.jpg">
+    <source src="./static/videos/03/allegro_N2.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Horizon N = 2 (0.2 s)</b>: rotation 78%, min re-grasps 0, far torque 23%, mean solve 119 ms</p>
+  </figcaption>
+</figure></div>
+      </div>
+    </div>
+
+    <!-- 04 -->
+    <div class="experiment" id="exp04">
+      <h3 class="title is-4"><span class="exp-num">04</span> Trajectory initialization</h3>
+      <div class="content">
+        <p><b>Question.</b> Does the warm start decide which contacts get discovered? <b>Varied:</b> zero, homing, random
+          (5 seeds) and a contact heuristic; open-loop trajectory optimization and closed-loop MPC.</p>
+        <ul>
+          <li><b>Open loop barely depends on initialization.</b> Every method reaches the yaw reference with all fingers
+            touching. The contact heuristic halves the initial cost but ends at the same final cost.</li>
+          <li><b>Multi-start is worst at equal budget</b>: splitting 60 iterations over 5 starts leaves each unconverged.</li>
+          <li><b>Closed loop: every initialization gaits and succeeds</b> on the DG-3F-M. Shifting the previous plan is the
+            most accurate and fastest. <b>In the smoothed model, warm starts buy speed, not discovery.</b></li>
+          <li><b>Hand-specific:</b> the Allegro reaches 75&nbsp;% with a zero warm start and 88&nbsp;% with a random one
+            (single seed).</li>
+          <li><b>VLM warm starts were not implemented.</b> A VLM can't meaningfully output 12-D joint increments at
+            10&nbsp;Hz. The contact heuristic stands in for "semantic" guesses, and it gave no advantage.</li>
+        </ul>
+      </div>
+      <div class="columns">
+        <div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/04/allegro_zero_init.jpg">
+    <source src="./static/videos/04/allegro_zero_init.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Zero warm start every step</b>: rotation 75%, min re-grasps 1, far torque 4%, mean solve 1667 ms</p>
+  </figcaption>
+</figure></div>
+        <div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/04/allegro_random_init.jpg">
+    <source src="./static/videos/04/allegro_random_init.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Random warm start every step</b>: rotation 88%, min re-grasps 1, far torque 7%, mean solve 1468 ms</p>
+  </figcaption>
+</figure></div>
+      </div>
+    </div>
+
+    <!-- 05 -->
+    <div class="experiment" id="exp05">
+      <h3 class="title is-4"><span class="exp-num">05</span> Planning–execution gap: forces transfer, motions don't</h3>
+      <div class="content">
+        <p><b>Question.</b> What survives when the plan is executed in second-order physics?</p>
+        <div class="table-container">
+        <table class="table is-narrow is-striped is-fullwidth">
+          <thead><tr><th>Plant</th><th>Controller</th><th>Execution</th><th>Rotation</th></tr></thead>
+          <tbody>
+            <tr><td>planning model</td><td>–</td><td>closed loop</td><td>362° (100&nbsp;%)</td></tr>
+            <tr><td>exact CQDC</td><td>–</td><td>closed loop</td><td>363° (100&nbsp;%)</td></tr>
+            <tr><td>Drake physics</td><td>PD on planned joints</td><td>closed loop / open-loop replay</td><td><b>0°</b> / <b>0°</b></td></tr>
+            <tr><td>Drake physics</td><td>contact controller</td><td>closed loop</td><td>363° (100&nbsp;%), slip 4.6&nbsp;mm/s</td></tr>
+            <tr><td>Drake physics</td><td>contact controller</td><td>open-loop replay</td><td>356° (98&nbsp;%)</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <ul>
+          <li><b>Joint trajectories alone fail completely.</b> The planned joint motion assumes it can push across a gap.
+            Tracked in physics, the fingertips hover and never touch (contact fraction 0). The paper reports the same
+            direction for "Ours w/o ctrl".</li>
+          <li><b>Planned forces transfer.</b> Fed forward, they give 92.5&nbsp;% contact-mode agreement between plan and
+            physics, with a median planned force of 83&nbsp;N vs 93&nbsp;N measured. The plan is a good <em>force</em> plan even
+            though smoothing biases its <em>kinematics</em>.</li>
+          <li><b>Replanning barely matters on the hinge</b>: replaying the plan open loop still gives 98&nbsp;%. Robustness
+            comes from the force-tracking loop (but a hinge can't drop the object).</li>
+          <li><b>Plans exceed the hardware</b>: implied torques peak at 7.1&nbsp;N·m against the DG-3F-M's 2&nbsp;N·m, briefly.</li>
+          <li><b>Free sphere:</b> the DG-3F-M holds it with all three fingers for about 5&nbsp;s. At the first planned release,
+            the two remaining fingers can't hold it, and it falls. The gait that works in the planning model relies on
+            smoothed contact holding the sphere from a distance.</li>
+        </ul>
+      </div>
+      <div class="columns is-multiline">
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/05/dg3fm_physics_pd.jpg">
+    <source src="./static/videos/05/dg3fm_physics_pd.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>PD on planned joints</b>: rotation 0%, no contact, planner failures 0/80</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/05/dg3fm_physics_contact.jpg">
+    <source src="./static/videos/05/dg3fm_physics_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Paper&#x27;s contact controller</b>: rotation 100%, slip 4.6 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/05/dg3fm_free_physics_contact.jpg">
+    <source src="./static/videos/05/dg3fm_free_physics_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Paper&#x27;s contact controller</b>: <b>dropped</b> at ≈ 6.1 s; slip 2.9 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/01/dg3fm_free_baseline.jpg">
+    <source src="./static/videos/01/dg3fm_free_baseline.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Baseline (κ = 100, N = 10)</b>: held (drift 2 mm), rotation 100%, min re-grasps 7, far torque 58%, solve 1218 ms</p>
+  </figcaption>
+</figure></div>
+      </div>
+    </div>
+
+    <!-- 06 -->
+    <div class="experiment" id="exp06">
+      <h3 class="title is-4"><span class="exp-num">06</span> Low-level controllers: the feedforward is what matters</h3>
+      <div class="content">
+        <p><b>Question.</b> Does the paper's contact controller beat simpler alternatives, and how much does the controller
+          matter compared with the planner? <b>Varied:</b> 5 controllers × 3 planners × 3 conditions, plus a per-hand gain
+          grid (51 settings).</p>
+        <ul>
+          <li><b>Force feedforward is what makes execution work.</b> PD fails in all 9 planner × condition combinations;
+            every controller with feedforward succeeds in all 36.</li>
+          <li><b>Some controllers are equivalent on paper.</b> Under quasi-statics, joint PD plus \(J^\top\lambda^*\) is
+            Cartesian impedance plus force feedforward, which is what OSC does. FF+pos and FF+torque are identical for an
+            unsaturated PD. They matched to 3 significant figures, diverging only in the one run that hit the torque limit.</li>
+          <li><b>No nominal advantage for the contact controller</b> over OSC: same speed, similar slip, worse final error
+            (1.1° vs 0.18°) and about 2× the torque. It is gain-sensitive: \(W_F\) = 1 slips 30&nbsp;mm/s and stalls at 68&nbsp;%.</li>
+          <li><b>The hand changes everything.</b> On the DG-3F-M, 49 of 51 gain settings work and the defaults were already
+            near-optimal. On the Allegro, only 10 of 51 work. With its own gains, OSC reaches 100&nbsp;% and the contact
+            controller 99&nbsp;%, but FF+pos fails at every stiffness (≤ 44&nbsp;%). The Allegro's longer, more compliant fingers
+            need a loop on measured force or task-space error.</li>
+        </ul>
+      </div>
+      <figure class="figure-block">
+        <img src="./static/images/controllers.png" alt="Rotation achieved by controller and hand">
+        <figcaption>Rotation achieved in Drake physics on the hinge, by controller and hand. PD on planned joints fails
+          (force at a distance); the Allegro needs its own gains.</figcaption>
+      </figure>
+      <div class="columns is-multiline">
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/06/allegro_physics_osc.jpg">
+    <source src="./static/videos/06/allegro_physics_osc.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Operational-space control (OSC)</b>: (<b>tuned gains</b>) rotation 101%, slip 8.2 mm/s, planner failures 0/80 [untuned: 68%]</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/06/allegro_physics_ff_pos.jpg">
+    <source src="./static/videos/06/allegro_physics_ff_pos.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>FF+pos (force as joint offset)</b>: (<b>tuned gains</b>) rotation 44%, slip 1.7 mm/s, planner failures 0/80 [untuned: 42%]</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/06/dg3fm_physics_osc.jpg">
+    <source src="./static/videos/06/dg3fm_physics_osc.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Operational-space control (OSC)</b>: rotation 100%, slip 5.1 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/06/dg3fm_physics_contact_wf1.jpg">
+    <source src="./static/videos/06/dg3fm_physics_contact_wf1.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Contact controller, over-weighted force (W_F = 1)</b>: rotation 69%, slip 29.8 mm/s, planner failures 9/80</p>
+  </figcaption>
+</figure></div>
+      </div>
+    </div>
+
+    <!-- 07 -->
+    <div class="experiment" id="exp07">
+      <h3 class="title is-4"><span class="exp-num">07</span> Object freedom: robustness that belongs to the smoothed model</h3>
+      <div class="content">
+        <p><b>Question.</b> What happens as the object's constraints are removed? <b>Levels:</b> hinge → slide → planar →
+          supported → free, each executed in the planning model and the exact CQDC.</p>
+        <ul>
+          <li><b>Planning model: every level "succeeds"</b> (96–100&nbsp;%), but several are non-physical. On the pedestal,
+            76&nbsp;% of the torque comes from fingers beyond 3&nbsp;mm, and with zero input the object <em>rises</em> 2.4&nbsp;mm,
+            floating on barrier force. With the hand frozen, the free sphere falls 25&nbsp;mm in 3&nbsp;s, yet under MPC it is held
+            with under 2&nbsp;mm drift.</li>
+          <li><b>The exact plant separates real success from artificial.</b> Hinge and slide stay at 100&nbsp;%. Planar drops to
+            75&nbsp;%, with 30 steps where no finger touches. The pedestal works but with no gaiting. One free-object setting
+            crashed the planner (infeasible from a penetrating state).</li>
+          <li><b>Friction bound not reproduced:</b> the free object rotates at μ = 0.4, below the 0.577 needed for a two-finger
+            grasp at 120°. Either smoothing holds it non-physically or the two-finger phases are short. That needs physics to
+            settle.</li>
+        </ul>
+      </div>
+      <div class="columns is-multiline">
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/07/dg3fm_planar_model.jpg">
+    <source src="./static/videos/07/dg3fm_planar_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">object level</span></div>
+    <p><b>Planar object (x, y, yaw)</b>: rotation 100%, min re-grasps 2, far torque 35%, mean solve 5559 ms</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/07/dg3fm_planar_exact.jpg">
+    <source src="./static/videos/07/dg3fm_planar_exact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-exact">exact CQDC</span><span class="tag is-light">object level</span></div>
+    <p><b>Planar object (x, y, yaw)</b>: rotation 75%, min re-grasps 3, far torque 6%, mean solve 6959 ms</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/07/dg3fm_supported_model.jpg">
+    <source src="./static/videos/07/dg3fm_supported_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">object level</span></div>
+    <p><b>Free object on a pedestal</b>: rotation 96%, min re-grasps 0, far torque 76%, mean solve 1483 ms</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/07/dg3fm_free_exact.jpg">
+    <source src="./static/videos/07/dg3fm_free_exact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-exact">exact CQDC</span><span class="tag is-light">object level</span></div>
+    <p><b>Free 6-DOF object</b>: rotation 100%, min re-grasps 5, far torque 20%, mean solve 1770 ms</p>
+  </figcaption>
+</figure></div>
+      </div>
+    </div>
+
+    <!-- 08 -->
+    <div class="experiment" id="exp08">
+      <h3 class="title is-4"><span class="exp-num">08</span> Model mismatch: where force feedback earns its keep</h3>
+      <div class="content">
+        <p><b>Question.</b> How wrong can the planner's model be? The planner keeps the nominal model while the physics plant
+          varies one parameter at a time, then all at once (24 Monte Carlo samples). Success = ≥ 80&nbsp;% of commanded rotation.</p>
+        <div class="table-container">
+        <table class="table is-narrow is-striped is-fullwidth">
+          <thead><tr><th>Mismatch</th><th>Contact ctrl.</th><th>FF+pos</th></tr></thead>
+          <tbody>
+            <tr><td>object mass 0.25–16×, inertia 10–1000×, dissipation, disturbance ≤ 1&nbsp;N·m</td><td>≥ 0.98</td><td>≥ 0.99</td></tr>
+            <tr><td>friction μ = 0.2 (planner: 1.0)</td><td><b>0.96</b></td><td>0.59</td></tr>
+            <tr><td>4× hinge damping</td><td><b>1.00</b></td><td>0.52</td></tr>
+            <tr><td>3× joint stiffness</td><td><b>1.00</b></td><td>0.65</td></tr>
+            <tr><td>planner delay 0.05 / 0.1 / 0.2&nbsp;s</td><td><b>1.00 / 0.98 / 0.81</b></td><td>0.80 / 0.70 / 0.55</td></tr>
+            <tr><td>effort limit 2&nbsp;N·m (real DG-3F-M) / 1 / 0.5</td><td>0.99 / 0.80 / 0.25</td><td>1.00 / 0.78 / 0.17</td></tr>
+            <tr><td>object radius 36&nbsp;mm (planner: 40)</td><td>0.02</td><td><b>0.69</b></td></tr>
+            <tr><td>contact stiffness 1×10<sup>4</sup> N/m (planner: 3×10<sup>4</sup>)</td><td>0.03</td><td><b>1.00</b></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <ul>
+          <li><b>Insensitive to what the quasi-dynamic planner ignores</b> (mass, inertia, dissipation); replanning absorbs it.</li>
+          <li><b>The contact controller is clearly more robust to force-map errors</b> (friction, damping, stiffness, delay). This
+            is the advantage experiment 06 didn't see under nominal conditions.</li>
+          <li><b>…but more fragile to geometry and contact-stiffness errors, through the planner.</b> With softer contact or a
+            smaller object, its force tracking pushes fingertips <em>into</em> the object. The measured state then penetrates in
+            the planner's model, the CQDC solve becomes infeasible, and the pipeline stalls on stale plans. That was the only
+            failure mode in the Monte Carlo (4 of 24 samples, all with softer contact).</li>
+          <li>The robustness does <b>not</b> carry over to the Allegro: at μ = 0.2 the tuned Allegro reaches only 18&nbsp;%.</li>
+        </ul>
+      </div>
+      <figure class="figure-block">
+        <img src="./static/images/robustness.png" alt="Rotation vs delay and friction mismatch">
+        <figcaption>DG-3F-M in Drake physics on the hinge. Force feedback tolerates planner delay and friction error.</figcaption>
+      </figure>
+      <div class="columns is-multiline">
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/08/dg3fm_mu0.2_contact.jpg">
+    <source src="./static/videos/08/dg3fm_mu0.2_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Friction μ = 0.2 (planner assumes 1.0), contact controller</b>: rotation 96%, slip 10.2 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/08/dg3fm_mu0.2_ff_pos.jpg">
+    <source src="./static/videos/08/dg3fm_mu0.2_ff_pos.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Friction μ = 0.2 (planner assumes 1.0), FF+pos</b>: rotation 59%, slip 13.9 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/08/dg3fm_soft_contact_contact.jpg">
+    <source src="./static/videos/08/dg3fm_soft_contact_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Softer true contact (1e4 N/m), contact controller</b>: rotation 3%, slip 1.9 mm/s, planner failures 75/80</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/08/allegro_mu0.2_contact.jpg">
+    <source src="./static/videos/08/allegro_mu0.2_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Friction μ = 0.2 (planner assumes 1.0), contact controller</b>: (<b>tuned gains</b>) rotation 18%, slip 6.0 mm/s, planner failures 63/80 [untuned: 12%]</p>
+  </figcaption>
+</figure></div>
+      </div>
+    </div>
+
+    <!-- 09 -->
+    <div class="experiment" id="exp09">
+      <h3 class="title is-4"><span class="exp-num">09</span> Computational profiling: the price of nonlocal discovery</h3>
+      <div class="content">
+        <p><b>Question.</b> Where does the time go, and what does a wider discovery radius cost?</p>
+        <div class="table-container">
+        <table class="table is-narrow is-striped is-fullwidth">
+          <thead><tr><th>Configuration</th><th>Contact pairs</th><th>ms per MPC step</th></tr></thead>
+          <tbody>
+            <tr><td>baseline (N = 10, 25&nbsp;mm tolerance)</td><td>12</td><td>275</td></tr>
+            <tr><td>N = 5 / 20 / 40</td><td>12</td><td>110 / 574 / 1560</td></tr>
+            <tr><td>tolerance 10&nbsp;mm</td><td>4</td><td>228</td></tr>
+            <tr><td>tolerance 50&nbsp;mm</td><td>64</td><td>1030 (3.7×)</td></tr>
+            <tr><td>tolerance 100&nbsp;mm</td><td>392</td><td><b>6090 (22×)</b></td></tr>
+            <tr><td>Allegro (16 DOF)</td><td>14</td><td>304</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <ul>
+          <li><b>Contact-model evaluations are about 94&nbsp;% of solve time</b> (linearization 50&nbsp;%, rollouts and line
+            search 44&nbsp;%). The DDP backward pass is 6&nbsp;%. Speed-ups have to come from fewer or cheaper CQDC solves.</li>
+          <li><b>Not real time:</b> 275&nbsp;ms per 100&nbsp;ms control step in our Python DDP. The paper reports about 20&nbsp;Hz with
+            Crocoddyl in C++.</li>
+          <li><b>Time is linear in N and in the number of contact pairs</b> (about 0.02&nbsp;ms per pair per step), so the discovery
+            radius is a direct compute trade-off. DOF and finger count matter little at a fixed number of pairs.</li>
+          <li>Low-level control isn't a bottleneck: the contact controller's LQ solve takes 2.5&nbsp;ms of its 10&nbsp;ms budget.</li>
+        </ul>
+      </div>
+      <div class="columns">
+        <div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/09/dg3fm_tol100mm_timing.jpg">
+    <source src="./static/videos/09/dg3fm_tol100mm_timing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>100 mm detection tolerance, fingers 30 mm away</b>: rotation 81%, min re-grasps 5, far torque 43%, mean solve 22053 ms</p>
+  </figcaption>
+</figure></div>
+        <div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/09/dg3fm_free_tol100mm_timing.jpg">
+    <source src="./static/videos/09/dg3fm_free_tol100mm_timing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>100 mm detection tolerance, fingers 30 mm away</b>: held (drift 3 mm), rotation 100%, min re-grasps 0, far torque 100%, solve 1064 ms</p>
+  </figcaption>
+</figure></div>
+      </div>
+      <p class="has-text-centered intro-note">Right: with a 100&nbsp;mm tolerance, the planning model holds a free sphere against
+        gravity and rotates it with <b>100&nbsp;% of the torque from fingers more than 3&nbsp;mm away</b>. It's the clearest picture of
+        how non-physical smoothed "contact" can be.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================= LESSONS -->
+<section class="section" id="lessons">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">Lessons learned</h2>
+    <div class="content">
+      <h3 class="title is-4">About the method</h3>
+      <ul>
+        <li><b>Posa is right that discovery is local</b>: DDP gets no gradient beyond the detection tolerance, and κ doesn't
+          change the radius.</li>
+        <li><b>But the radius is an explicit cutoff that can be widened</b>, and inside it the smoothed model gives nearly full
+          coupling, not a weak, fading gradient. The method is better described as "local, but tunable at linear compute
+          cost" than as "local adjustment only".</li>
+        <li><b>Gaiting is genuinely planned</b> (long single plans contain it, and every transition is anticipated), and it is
+          robust to κ, horizon and initialization. <b>The cost function shapes it</b>: no homing cost, no re-grasps.</li>
+        <li><b>What transfers to physics is the planned force profile plus a low-level loop that tracks it</b>, not the smoothed
+          kinematics.</li>
+      </ul>
+
+      <h3 class="title is-4">About doing this kind of study</h3>
+      <ol>
+        <li><b>Never judge a planner only in its own model.</b> The planning model held a free sphere from 30&nbsp;mm away and made
+          a pedestal-supported object float. Its κ = 10 result was misleading in the other direction: those plans worked
+          fine once executed without force at a distance. Each extra plant (exact CQDC, then Drake) changed a conclusion.</li>
+        <li><b>Look for hyperparameters hiding in the simulator.</b> The discovery radius came from qsim's
+          <code>contact_detection_tolerance</code>, not from DDP or κ, the knobs the method is usually described with.</li>
+        <li><b>Check what the cost function is doing.</b> With the homing reference at a grasp, "discovery" succeeds past the
+          cutoff because the cost pulls the fingers in. The paper's setup has this confound built in.</li>
+        <li><b>Treat boundary results as boundary results.</b> At exactly 25&nbsp;mm, sub-micron differences flip success from 0 to
+          98&nbsp;%, and identical seeds gave 6/10 and then 7/10.</li>
+        <li><b>Do the algebra before running the comparison.</b> FF+pos and FF+torque are mathematically identical without
+          saturation, and joint impedance with force feedforward is OSC up to weighting. The experiments confirmed it to 3
+          significant figures.</li>
+        <li><b>Tune per robot.</b> Defaults that were near-optimal on one hand (49/51 settings work) were badly off on the other
+          (10/51). An early Allegro "failure" (56&nbsp;%) turned into 99&nbsp;% with its own gains.</li>
+        <li><b>Pipelines fail at their interfaces.</b> The worst physics failures weren't in the planner or the controller, but in
+          between: force tracking pushes fingertips into the object, and a quasi-dynamic planner can't start from penetration.</li>
+        <li><b>Profile before optimizing.</b> 94&nbsp;% of solve time is contact-model evaluation, so faster linear algebra wouldn't
+          have helped.</li>
+        <li><b>Read the paper's equations against each other.</b> Its discrete model (17) omits the feedforward that its control law
+          (19) applies.</li>
+      </ol>
+
+      <h3 class="title is-4">What we'd do next</h3>
+      <ul>
+        <li><b>Learned gait prior</b> (e.g. a CPG) proposing contacts beyond 25&nbsp;mm, with CI-MPC refining them locally,
+          which is what it's good at.</li>
+        <li><b>Plan with gravity and inertia</b>, so re-grasps keep the free sphere held instead of relying on smoothed contact to
+          support it.</li>
+        <li><b>Penalize force at a distance</b>, so plans push only in real contact, and planned motion, not just planned force,
+          transfers to physics.</li>
+        <li><b>Warm starts that bring fingers within 25&nbsp;mm of new contacts</b> (random starts already rescued runs just past the
+          cutoff).</li>
+      </ul>
+
+      <h3 class="title is-4">Limitations</h3>
+      <ul>
+        <li>Experiments 01–04 and 07 use the quasi-dynamic model (smoothed or exact). Only 05, 06 and 08 use second-order physics,
+          and only on the hinge. Free-object physics exists only as single video runs.</li>
+        <li>The Allegro is covered by the gain tuning and single video runs, not full sweeps. Its grasp IK can't open the fingers
+          30&nbsp;mm, and its pedestal start is infeasible.</li>
+        <li>The physics plant shares the planner's geometry. It is a simulator, not hardware.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================= GALLERY -->
+<section class="section section-alt" id="gallery">
+  <div class="container">
+    <h2 class="title is-3 has-text-centered">All videos</h2>
+    <p class="has-text-centered intro-note">
+      Every rendered run, both hands, on the hinge and on the free sphere, grouped by experiment. Click a group to open it.
+      Allegro physics runs use the gains tuned for that hand. In free-sphere physics runs, rotation percentages after a drop are
+      meaningless, so the captions give the drop time instead.
+    </p>
+    <details class="gallery-group">
+  <summary><span class="exp-num">01</span> Finger gaiting <span class="count">8 videos</span></summary>
+  <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/01/allegro_baseline.jpg">
+    <source src="./static/videos/01/allegro_baseline.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Baseline (κ = 100, N = 10)</b>: rotation 100%, min re-grasps 0, far torque 28%, mean solve 863 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/01/allegro_no_homing.jpg">
+    <source src="./static/videos/01/allegro_no_homing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>No homing cost (W_r = 0)</b>: rotation 39%, min re-grasps 0, far torque 9%, mean solve 221 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/01/dg3fm_baseline.jpg">
+    <source src="./static/videos/01/dg3fm_baseline.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Baseline (κ = 100, N = 10)</b>: rotation 100%, min re-grasps 2, far torque 33%, mean solve 542 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/01/dg3fm_no_homing.jpg">
+    <source src="./static/videos/01/dg3fm_no_homing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>No homing cost (W_r = 0)</b>: rotation 81%, min re-grasps 0, far torque 18%, mean solve 1664 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/01/allegro_free_baseline.jpg">
+    <source src="./static/videos/01/allegro_free_baseline.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Baseline (κ = 100, N = 10)</b>: held (drift 0 mm), rotation 100%, min re-grasps 4, far torque 30%, solve 1647 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/01/allegro_free_no_homing.jpg">
+    <source src="./static/videos/01/allegro_free_no_homing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>No homing cost (W_r = 0)</b>: held (drift 3 mm), rotation 100%, min re-grasps 0, far torque 16%, solve 1702 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/01/dg3fm_free_baseline.jpg">
+    <source src="./static/videos/01/dg3fm_free_baseline.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Baseline (κ = 100, N = 10)</b>: held (drift 2 mm), rotation 100%, min re-grasps 7, far torque 58%, solve 1218 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/01/dg3fm_free_no_homing.jpg">
+    <source src="./static/videos/01/dg3fm_free_no_homing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>No homing cost (W_r = 0)</b>: held (drift 0 mm), rotation 100%, min re-grasps 0, far torque 23%, solve 529 ms</p>
+  </figcaption>
+</figure></div></div>
+</details>
+<details class="gallery-group">
+  <summary><span class="exp-num">02</span> Contact-mode discovery <span class="count">6 videos</span></summary>
+  <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/02/allegro_gap15mm.jpg">
+    <source src="./static/videos/02/allegro_gap15mm.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Fingers start 15 mm away</b>: rotation 100%, min re-grasps 0, far torque 21%, mean solve 660 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/02/dg3fm_gap15mm.jpg">
+    <source src="./static/videos/02/dg3fm_gap15mm.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Fingers start 15 mm away</b>: rotation 100%, min re-grasps 1, far torque 31%, mean solve 1825 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/02/dg3fm_gap30mm.jpg">
+    <source src="./static/videos/02/dg3fm_gap30mm.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Fingers start 30 mm away (past the 25 mm cutoff)</b>: rotation 0%, min re-grasps 0, no contact, mean solve 12 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/02/allegro_free_gap15mm.jpg">
+    <source src="./static/videos/02/allegro_free_gap15mm.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Fingers start 15 mm away</b>: held (drift 1 mm), rotation 100%, min re-grasps 0, far torque 25%, solve 1412 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/02/dg3fm_free_gap15mm.jpg">
+    <source src="./static/videos/02/dg3fm_free_gap15mm.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Fingers start 15 mm away</b>: held (drift 1 mm), rotation 100%, min re-grasps 1, far torque 1%, solve 606 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/02/dg3fm_free_gap30mm.jpg">
+    <source src="./static/videos/02/dg3fm_free_gap30mm.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Fingers start 30 mm away (past the 25 mm cutoff)</b>: <b>falls immediately</b> (98 m in the quasi-dynamic model: no contact within the tolerance)</p>
+  </figcaption>
+</figure></div></div>
+</details>
+<details class="gallery-group">
+  <summary><span class="exp-num">03</span> Prediction horizon <span class="count">8 videos</span></summary>
+  <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/03/allegro_N2.jpg">
+    <source src="./static/videos/03/allegro_N2.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Horizon N = 2 (0.2 s)</b>: rotation 78%, min re-grasps 0, far torque 23%, mean solve 119 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/03/allegro_N20.jpg">
+    <source src="./static/videos/03/allegro_N20.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Horizon N = 20 (2 s)</b>: rotation 100%, min re-grasps 0, far torque 28%, mean solve 1930 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/03/dg3fm_N2.jpg">
+    <source src="./static/videos/03/dg3fm_N2.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Horizon N = 2 (0.2 s)</b>: rotation 100%, min re-grasps 1, far torque 40%, mean solve 228 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/03/dg3fm_N20.jpg">
+    <source src="./static/videos/03/dg3fm_N20.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Horizon N = 20 (2 s)</b>: rotation 100%, min re-grasps 2, far torque 32%, mean solve 1256 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/03/allegro_free_N2.jpg">
+    <source src="./static/videos/03/allegro_free_N2.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Horizon N = 2 (0.2 s)</b>: held (drift 3 mm), rotation 100%, min re-grasps 0, far torque 21%, solve 216 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/03/allegro_free_N20.jpg">
+    <source src="./static/videos/03/allegro_free_N20.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Horizon N = 20 (2 s)</b>: held (drift 0 mm), rotation 100%, min re-grasps 4, far torque 32%, solve 4078 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/03/dg3fm_free_N2.jpg">
+    <source src="./static/videos/03/dg3fm_free_N2.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Horizon N = 2 (0.2 s)</b>: held (drift 1 mm), rotation 100%, min re-grasps 0, far torque 46%, solve 91 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/03/dg3fm_free_N20.jpg">
+    <source src="./static/videos/03/dg3fm_free_N20.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Horizon N = 20 (2 s)</b>: held (drift 2 mm), rotation 100%, min re-grasps 7, far torque 51%, solve 2647 ms</p>
+  </figcaption>
+</figure></div></div>
+</details>
+<details class="gallery-group">
+  <summary><span class="exp-num">04</span> Trajectory initialization <span class="count">8 videos</span></summary>
+  <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/04/allegro_random_init.jpg">
+    <source src="./static/videos/04/allegro_random_init.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Random warm start every step</b>: rotation 88%, min re-grasps 1, far torque 7%, mean solve 1468 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/04/allegro_zero_init.jpg">
+    <source src="./static/videos/04/allegro_zero_init.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Zero warm start every step</b>: rotation 75%, min re-grasps 1, far torque 4%, mean solve 1667 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/04/dg3fm_random_init.jpg">
+    <source src="./static/videos/04/dg3fm_random_init.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Random warm start every step</b>: rotation 100%, min re-grasps 1, far torque 31%, mean solve 746 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/04/dg3fm_zero_init.jpg">
+    <source src="./static/videos/04/dg3fm_zero_init.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Zero warm start every step</b>: rotation 100%, min re-grasps 1, far torque 28%, mean solve 785 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/04/allegro_free_random_init.jpg">
+    <source src="./static/videos/04/allegro_free_random_init.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Random warm start every step</b>: held (drift 1 mm), rotation 100%, min re-grasps 3, far torque 32%, solve 1722 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/04/allegro_free_zero_init.jpg">
+    <source src="./static/videos/04/allegro_free_zero_init.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Zero warm start every step</b>: held (drift 0 mm), rotation 100%, min re-grasps 3, far torque 31%, solve 1831 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/04/dg3fm_free_random_init.jpg">
+    <source src="./static/videos/04/dg3fm_free_random_init.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Random warm start every step</b>: held (drift 1 mm), rotation 100%, min re-grasps 5, far torque 19%, solve 1625 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/04/dg3fm_free_zero_init.jpg">
+    <source src="./static/videos/04/dg3fm_free_zero_init.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Zero warm start every step</b>: held (drift 2 mm), rotation 100%, min re-grasps 4, far torque 38%, solve 1601 ms</p>
+  </figcaption>
+</figure></div></div>
+</details>
+<details class="gallery-group">
+  <summary><span class="exp-num">05</span> Planning–execution gap <span class="count">8 videos</span></summary>
+  <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/05/allegro_physics_contact.jpg">
+    <source src="./static/videos/05/allegro_physics_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Paper&#x27;s contact controller</b>: (<b>tuned gains</b>) rotation 99%, slip 9.0 mm/s, planner failures 0/80 [untuned: 56%]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/05/allegro_physics_pd.jpg">
+    <source src="./static/videos/05/allegro_physics_pd.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>PD on planned joints</b>: rotation 1%, slip 0.9 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/05/dg3fm_physics_contact.jpg">
+    <source src="./static/videos/05/dg3fm_physics_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Paper&#x27;s contact controller</b>: rotation 100%, slip 4.6 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/05/dg3fm_physics_pd.jpg">
+    <source src="./static/videos/05/dg3fm_physics_pd.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>PD on planned joints</b>: rotation 0%, no contact, planner failures 0/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/05/allegro_free_physics_contact.jpg">
+    <source src="./static/videos/05/allegro_free_physics_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Paper&#x27;s contact controller</b>: (<b>tuned gains</b>) <b>slid down onto the hand</b> (drift 80 mm), rotation 28%; slip 5.2 mm/s, planner failures 58/80 [untuned: dropped]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/05/allegro_free_physics_pd.jpg">
+    <source src="./static/videos/05/allegro_free_physics_pd.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>PD on planned joints</b>: <b>dropped</b> at ≈ 0.1 s; slip 3.7 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/05/dg3fm_free_physics_contact.jpg">
+    <source src="./static/videos/05/dg3fm_free_physics_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Paper&#x27;s contact controller</b>: <b>dropped</b> at ≈ 6.1 s; slip 2.9 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/05/dg3fm_free_physics_pd.jpg">
+    <source src="./static/videos/05/dg3fm_free_physics_pd.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>PD on planned joints</b>: <b>dropped</b> at ≈ 3.2 s; slip 9.7 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div></div>
+</details>
+<details class="gallery-group">
+  <summary><span class="exp-num">06</span> Low-level controllers <span class="count">12 videos</span></summary>
+  <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_physics_contact_wf1.jpg">
+    <source src="./static/videos/06/allegro_physics_contact_wf1.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Contact controller, over-weighted force (W_F = 1)</b>: (<b>tuned gains</b>) rotation 29%, slip 31.6 mm/s, planner failures 56/80 [untuned: 31%]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_physics_ff_pos.jpg">
+    <source src="./static/videos/06/allegro_physics_ff_pos.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>FF+pos (force as joint offset)</b>: (<b>tuned gains</b>) rotation 44%, slip 1.7 mm/s, planner failures 0/80 [untuned: 42%]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_physics_osc.jpg">
+    <source src="./static/videos/06/allegro_physics_osc.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Operational-space control (OSC)</b>: (<b>tuned gains</b>) rotation 101%, slip 8.2 mm/s, planner failures 0/80 [untuned: 68%]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/dg3fm_physics_contact_wf1.jpg">
+    <source src="./static/videos/06/dg3fm_physics_contact_wf1.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Contact controller, over-weighted force (W_F = 1)</b>: rotation 69%, slip 29.8 mm/s, planner failures 9/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/dg3fm_physics_ff_pos.jpg">
+    <source src="./static/videos/06/dg3fm_physics_ff_pos.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>FF+pos (force as joint offset)</b>: rotation 100%, slip 4.5 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/dg3fm_physics_osc.jpg">
+    <source src="./static/videos/06/dg3fm_physics_osc.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Operational-space control (OSC)</b>: rotation 100%, slip 5.1 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_contact_wf1.jpg">
+    <source src="./static/videos/06/allegro_free_physics_contact_wf1.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Contact controller, over-weighted force (W_F = 1)</b>: (<b>tuned gains</b>) <b>dropped</b> at ≈ 1.3 s; slip 16.4 mm/s, planner failures 0/80 [untuned: dropped]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_ff_pos.jpg">
+    <source src="./static/videos/06/allegro_free_physics_ff_pos.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>FF+pos (force as joint offset)</b>: (<b>tuned gains</b>) <b>dropped</b> at ≈ 0.2 s; slip 15.8 mm/s, planner failures 0/80 [untuned: dropped]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_osc.jpg">
+    <source src="./static/videos/06/allegro_free_physics_osc.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Operational-space control (OSC)</b>: (<b>tuned gains</b>) <b>dropped</b> at ≈ 5.0 s; slip 15.9 mm/s, planner failures 0/80 [untuned: dropped]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/dg3fm_free_physics_contact_wf1.jpg">
+    <source src="./static/videos/06/dg3fm_free_physics_contact_wf1.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Contact controller, over-weighted force (W_F = 1)</b>: <b>dropped</b> at ≈ 1.9 s; slip 34.3 mm/s, planner failures 1/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/dg3fm_free_physics_ff_pos.jpg">
+    <source src="./static/videos/06/dg3fm_free_physics_ff_pos.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>FF+pos (force as joint offset)</b>: <b>slid down onto the hand</b> (drift 48 mm), rotation 79%; slip 3.1 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/dg3fm_free_physics_osc.jpg">
+    <source src="./static/videos/06/dg3fm_free_physics_osc.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Operational-space control (OSC)</b>: <b>slid down onto the hand</b> (drift 45 mm), rotation 64%; slip 4.0 mm/s, planner failures 6/80</p>
+  </figcaption>
+</figure></div></div>
+</details>
+<details class="gallery-group">
+  <summary><span class="exp-num">07</span> Object freedom <span class="count">14 videos</span></summary>
+  <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/allegro_free_exact.jpg">
+    <source src="./static/videos/07/allegro_free_exact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-exact">exact CQDC</span><span class="tag is-light">object level</span></div>
+    <p><b>Free 6-DOF object</b>: rotation 100%, min re-grasps 6, far torque 18%, mean solve 1111 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/allegro_free_model.jpg">
+    <source src="./static/videos/07/allegro_free_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">object level</span></div>
+    <p><b>Free 6-DOF object</b>: rotation 100%, min re-grasps 6, far torque 31%, mean solve 1604 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/allegro_planar_exact.jpg">
+    <source src="./static/videos/07/allegro_planar_exact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-exact">exact CQDC</span><span class="tag is-light">object level</span></div>
+    <p><b>Planar object (x, y, yaw)</b>: rotation 78%, min re-grasps 1, far torque 18%, mean solve 4952 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/allegro_planar_model.jpg">
+    <source src="./static/videos/07/allegro_planar_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">object level</span></div>
+    <p><b>Planar object (x, y, yaw)</b>: rotation 91%, min re-grasps 1, far torque 21%, mean solve 3673 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/allegro_rotz_model.jpg">
+    <source src="./static/videos/07/allegro_rotz_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">object level</span></div>
+    <p><b>Hinge (yaw only)</b>: rotation 100%, min re-grasps 0, far torque 29%, mean solve 911 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/allegro_slide_model.jpg">
+    <source src="./static/videos/07/allegro_slide_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">object level</span></div>
+    <p><b>Slide (x + yaw)</b>: rotation 100%, min re-grasps 3, far torque 49%, mean solve 1233 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/dg3fm_free_exact.jpg">
+    <source src="./static/videos/07/dg3fm_free_exact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-exact">exact CQDC</span><span class="tag is-light">object level</span></div>
+    <p><b>Free 6-DOF object</b>: rotation 100%, min re-grasps 5, far torque 20%, mean solve 1770 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/dg3fm_free_model.jpg">
+    <source src="./static/videos/07/dg3fm_free_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">object level</span></div>
+    <p><b>Free 6-DOF object</b>: rotation 100%, min re-grasps 8, far torque 47%, mean solve 1016 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/dg3fm_planar_exact.jpg">
+    <source src="./static/videos/07/dg3fm_planar_exact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-exact">exact CQDC</span><span class="tag is-light">object level</span></div>
+    <p><b>Planar object (x, y, yaw)</b>: rotation 75%, min re-grasps 3, far torque 6%, mean solve 6959 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/dg3fm_planar_model.jpg">
+    <source src="./static/videos/07/dg3fm_planar_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">object level</span></div>
+    <p><b>Planar object (x, y, yaw)</b>: rotation 100%, min re-grasps 2, far torque 35%, mean solve 5559 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/dg3fm_rotz_model.jpg">
+    <source src="./static/videos/07/dg3fm_rotz_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">object level</span></div>
+    <p><b>Hinge (yaw only)</b>: rotation 100%, min re-grasps 2, far torque 33%, mean solve 532 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/dg3fm_slide_model.jpg">
+    <source src="./static/videos/07/dg3fm_slide_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">object level</span></div>
+    <p><b>Slide (x + yaw)</b>: rotation 100%, min re-grasps 3, far torque 43%, mean solve 748 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/dg3fm_supported_exact.jpg">
+    <source src="./static/videos/07/dg3fm_supported_exact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-exact">exact CQDC</span><span class="tag is-light">object level</span></div>
+    <p><b>Free object on a pedestal</b>: rotation 100%, min re-grasps 0, far torque 0%, mean solve 774 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/07/dg3fm_supported_model.jpg">
+    <source src="./static/videos/07/dg3fm_supported_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">object level</span></div>
+    <p><b>Free object on a pedestal</b>: rotation 96%, min re-grasps 0, far torque 76%, mean solve 1483 ms</p>
+  </figcaption>
+</figure></div></div>
+</details>
+<details class="gallery-group">
+  <summary><span class="exp-num">08</span> Model mismatch <span class="count">12 videos</span></summary>
+  <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/08/allegro_mu0.2_contact.jpg">
+    <source src="./static/videos/08/allegro_mu0.2_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Friction μ = 0.2 (planner assumes 1.0), contact controller</b>: (<b>tuned gains</b>) rotation 18%, slip 6.0 mm/s, planner failures 63/80 [untuned: 12%]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/08/allegro_mu0.2_ff_pos.jpg">
+    <source src="./static/videos/08/allegro_mu0.2_ff_pos.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Friction μ = 0.2 (planner assumes 1.0), FF+pos</b>: (<b>tuned gains</b>) rotation 10%, slip 3.4 mm/s, planner failures 0/80 [untuned: 12%]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/08/allegro_soft_contact_contact.jpg">
+    <source src="./static/videos/08/allegro_soft_contact_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Softer true contact (1e4 N/m), contact controller</b>: (<b>tuned gains</b>) rotation 24%, slip 21.9 mm/s, planner failures 67/80 [untuned: 49%]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/08/dg3fm_mu0.2_contact.jpg">
+    <source src="./static/videos/08/dg3fm_mu0.2_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Friction μ = 0.2 (planner assumes 1.0), contact controller</b>: rotation 96%, slip 10.2 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/08/dg3fm_mu0.2_ff_pos.jpg">
+    <source src="./static/videos/08/dg3fm_mu0.2_ff_pos.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Friction μ = 0.2 (planner assumes 1.0), FF+pos</b>: rotation 59%, slip 13.9 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/08/dg3fm_soft_contact_contact.jpg">
+    <source src="./static/videos/08/dg3fm_soft_contact_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
+    <p><b>Softer true contact (1e4 N/m), contact controller</b>: rotation 3%, slip 1.9 mm/s, planner failures 75/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/08/allegro_free_mu0.2_contact.jpg">
+    <source src="./static/videos/08/allegro_free_mu0.2_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Friction μ = 0.2 (planner assumes 1.0), contact controller</b>: (<b>tuned gains</b>) <b>dropped</b> at ≈ 0.2 s; slip 197.0 mm/s, planner failures 0/80 [untuned: dropped]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/08/allegro_free_mu0.2_ff_pos.jpg">
+    <source src="./static/videos/08/allegro_free_mu0.2_ff_pos.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Friction μ = 0.2 (planner assumes 1.0), FF+pos</b>: (<b>tuned gains</b>) <b>dropped</b> at ≈ 0.1 s; slip 116.0 mm/s, planner failures 0/80 [untuned: dropped]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/08/allegro_free_soft_contact_contact.jpg">
+    <source src="./static/videos/08/allegro_free_soft_contact_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Softer true contact (1e4 N/m), contact controller</b>: (<b>tuned gains</b>) <b>dropped</b> at ≈ 2.8 s; slip 9.9 mm/s, planner failures 10/80 [untuned: dropped]</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/08/dg3fm_free_mu0.2_contact.jpg">
+    <source src="./static/videos/08/dg3fm_free_mu0.2_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Friction μ = 0.2 (planner assumes 1.0), contact controller</b>: <b>dropped</b> at ≈ 1.5 s; slip 41.8 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/08/dg3fm_free_mu0.2_ff_pos.jpg">
+    <source src="./static/videos/08/dg3fm_free_mu0.2_ff_pos.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Friction μ = 0.2 (planner assumes 1.0), FF+pos</b>: <b>dropped</b> at ≈ 1.8 s; slip 43.0 mm/s, planner failures 0/80</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/08/dg3fm_free_soft_contact_contact.jpg">
+    <source src="./static/videos/08/dg3fm_free_soft_contact_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Softer true contact (1e4 N/m), contact controller</b>: <b>slid down onto the hand</b> (drift 105 mm), rotation 136%; slip 5.3 mm/s, planner failures 1/80</p>
+  </figcaption>
+</figure></div></div>
+</details>
+<details class="gallery-group">
+  <summary><span class="exp-num">09</span> Computational profiling <span class="count">6 videos</span></summary>
+  <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/09/allegro_baseline_timing.jpg">
+    <source src="./static/videos/09/allegro_baseline_timing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Baseline, timed</b>: rotation 100%, min re-grasps 0, far torque 28%, mean solve 883 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/09/dg3fm_baseline_timing.jpg">
+    <source src="./static/videos/09/dg3fm_baseline_timing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Baseline, timed</b>: rotation 100%, min re-grasps 2, far torque 33%, mean solve 545 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/09/dg3fm_tol100mm_timing.jpg">
+    <source src="./static/videos/09/dg3fm_tol100mm_timing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>100 mm detection tolerance, fingers 30 mm away</b>: rotation 81%, min re-grasps 5, far torque 43%, mean solve 22053 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/09/allegro_free_baseline_timing.jpg">
+    <source src="./static/videos/09/allegro_free_baseline_timing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Baseline, timed</b>: held (drift 0 mm), rotation 100%, min re-grasps 4, far torque 30%, solve 1495 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/09/dg3fm_free_baseline_timing.jpg">
+    <source src="./static/videos/09/dg3fm_free_baseline_timing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Baseline, timed</b>: held (drift 2 mm), rotation 100%, min re-grasps 7, far torque 58%, solve 1259 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/09/dg3fm_free_tol100mm_timing.jpg">
+    <source src="./static/videos/09/dg3fm_free_tol100mm_timing.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
+    <p><b>100 mm detection tolerance, fingers 30 mm away</b>: held (drift 3 mm), rotation 100%, min re-grasps 0, far torque 100%, solve 1064 ms</p>
+  </figcaption>
+</figure></div></div>
+</details>
+  </div>
+</section>
+
+<!-- ================================================================= REFERENCES -->
+<section class="section" id="references">
   <div class="container is-max-desktop content">
+    <h2 class="title">References</h2>
+    <ol>
+      <li>Y. Jiang, M. Yu, X. Zhu, M. Tomizuka, X. Li. Contact-implicit model predictive control for dexterous in-hand
+        manipulation: a long-horizon and robust approach. <em>IROS</em>, 2024.
+        <a href="https://doi.org/10.1109/IROS58592.2024.10801751">doi:10.1109/IROS58592.2024.10801751</a></li>
+      <li>T. Pang, H. J. T. Suh, L. Yang, R. Tedrake. Global planning for contact-rich manipulation via local smoothing of
+        quasi-dynamic contact models. <em>IEEE T-RO</em>, 2023.</li>
+      <li>Y. Tassa, N. Mansard, E. Todorov. Control-limited differential dynamic programming. <em>ICRA</em>, 2014.</li>
+      <li>R. Tedrake and the Drake team. Drake: model-based design and verification for robotics.
+        <a href="https://drake.mit.edu">drake.mit.edu</a>, 2019.</li>
+    </ol>
     <h2 class="title">BibTeX</h2>
-    <pre><code>@article{park2021nerfies,
-  author    = {Park, Keunhong and Sinha, Utkarsh and Barron, Jonathan T. and Bouaziz, Sofien and Goldman, Dan B and Seitz, Steven M. and Martin-Brualla, Ricardo},
-  title     = {Nerfies: Deformable Neural Radiance Fields},
-  journal   = {ICCV},
-  year      = {2021},
+    <pre><code>@misc{zhou2026cimpc,
+  author = {Zhou, Zihao and Shah, Aashay and Hui, Larry},
+  title  = {{CI-MPC} for Dexterous In-hand Manipulation: When Does Contact-Implicit {MPC} Discover New Contacts?},
+  note   = {MEAM 5170 course project, University of Pennsylvania},
+  year   = {2026},
+  url    = {https://github.com/larryhui7/CI-MPC-for-Dexterous-In-Hand-Manipulation}
 }</code></pre>
   </div>
 </section>
 
-
 <footer class="footer">
   <div class="container">
     <div class="content has-text-centered">
-      <a class="icon-link"
-         href="./static/videos/nerfies_paper.pdf">
-        <i class="fas fa-file-pdf"></i>
-      </a>
-      <a class="icon-link" href="https://github.com/keunhong" class="external-link" disabled>
-        <i class="fab fa-github"></i>
-      </a>
+      <a class="icon-link" href="./static/poster.pdf"><i class="fas fa-file-pdf"></i></a>
+      <a class="icon-link" href="https://github.com/larryhui7/CI-MPC-for-Dexterous-In-Hand-Manipulation"><i class="fab fa-github"></i></a>
     </div>
     <div class="columns is-centered">
       <div class="column is-8">
-        <div class="content">
+        <div class="content has-text-centered">
           <p>
-            This website is licensed under a <a rel="license"
-                                                href="http://creativecommons.org/licenses/by-sa/4.0/">Creative
+            This website is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">Creative
             Commons Attribution-ShareAlike 4.0 International License</a>.
           </p>
           <p>
-            This means you are free to borrow the <a
-              href="https://github.com/nerfies/nerfies.github.io">source code</a> of this website,
-            we just ask that you link back to this page in the footer.
-            Please remember to remove the analytics code included in the header of the website which
-            you do not want on your website.
+            Website template borrowed from <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a>.
           </p>
         </div>
       </div>
