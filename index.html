@@ -101,14 +101,14 @@
 <section class="hero teaser">
   <div class="container is-max-desktop">
     <div class="hero-body">
-      <video id="teaser" autoplay muted loop playsinline controls poster="./static/thumbs/05/dg3fm_physics_contact.jpg">
-        <source src="./static/videos/05/dg3fm_physics_contact.mp4" type="video/mp4">
+      <video id="teaser" autoplay muted loop playsinline controls poster="./static/thumbs/01/allegro_baseline.jpg">
+        <source src="./static/videos/01/allegro_baseline.mp4" type="video/mp4">
       </video>
       <h2 class="subtitle has-text-centered teaser-caption">
-        A Tesollo DG-3F-M turns a sphere a full turn in 8 s with an emergent finger gait, simulated in second-order
-        Drake physics. Contact-implicit MPC plans on a <em>smoothed</em> contact model at 10&nbsp;Hz; the paper's
-        contact controller tracks the planned forces at 100&nbsp;Hz. Panels show yaw, fingertip gaps and measured
-        contact forces.
+        An Allegro hand turns a sphere a full 362° in 8&nbsp;s with the planner alone. Contact-implicit MPC re-plans every
+        0.1&nbsp;s on a <em>smoothed</em> contact model, and each action is executed in that same model (no physics, no
+        low-level controller). One finger pushes at a time; the others lift off, return and re-contact further back.
+        Panels show yaw, fingertip gaps and solve time.
       </h2>
     </div>
   </div>
