@@ -515,7 +515,7 @@
     <h2 class="title is-3 has-text-centered">Experiments</h2>
     <p class="has-text-centered intro-note">
       Nine experiments, each one script with fixed seeds (experiment 10 and the free-sphere follow-ups are in
-      <a href="#update">Why gaiting fails</a>). Videos play while they're on screen. Each shows an oblique
+      <a href="#update">Why gaiting fails</a>; experiment <a href="#exp11">11</a>, the basin-of-convergence study, follows 09). Videos play while they're on screen. Each shows an oblique
       and a top view (dots mark fingertips within 3&nbsp;mm of the object) and timelines of yaw, fingertip gaps and
       force, drift or solve time. Tags give the hand, the plant and the object. Experiments 01–04 ran on the hinge in the
       planning model; each now ends with its rerun on the free sphere in Drake physics (Allegro, December 2026).
@@ -1177,6 +1177,107 @@
       <p class="has-text-centered intro-note">Right: with a 100&nbsp;mm tolerance, the planning model holds a free sphere against
         gravity and rotates it with <b>100&nbsp;% of the torque from fingers more than 3&nbsp;mm away</b>. It's the clearest picture of
         how non-physical smoothed "contact" can be.</p>
+    </div>
+
+    <!-- 11 -->
+    <div class="experiment" id="exp11">
+      <h3 class="title is-4"><span class="exp-num">11</span> Basin of convergence: less smoothing shrinks the physical basin</h3>
+      <div class="content">
+        <p><b>Question.</b> On the free sphere held only by the fingers, does changing the contact smoothing κ let more
+          initial conditions converge to a fixed object pose? And does changing the reference (the object target, or the
+          nominal hand posture used in the homing cost) enlarge that set?</p>
+        <p><b>Setup.</b> Allegro, free 6-DOF sphere (1&nbsp;kg, gravity; no hinge, pedestal or weld). The object target is a
+          <em>fixed</em> pose (no rotation); the nominal hand posture is the grasp with all four tips touching the ball. Every
+          initial state and target is run at κ&nbsp;∈&nbsp;{50, 100, 500, 1000, 2000, 5000} in three plants: Drake physics with the
+          paper's contact controller (gains tuned once at κ&nbsp;=&nbsp;100, <b>not retuned per κ</b>; the primary result), the
+          exact unsmoothed CQDC, and the smoothed planning model itself (diagnostic only). Everything else is fixed: detection
+          tolerance 25&nbsp;mm, N&nbsp;=&nbsp;10, weights, gains, u<sub>max</sub>, solver budget, cold start U&nbsp;=&nbsp;0 per trial.
+          <b>Converged</b> = within 5&nbsp;mm, 5°, 10&nbsp;mm/s and 0.1&nbsp;rad/s continuously for the last ≥&nbsp;1&nbsp;s of a 5&nbsp;s run,
+          without a drop. 3,750 trials. These are <b>empirical finite-time basins on 2-D slices</b>, not a certified region of
+          attraction, and say nothing about full-state volume.</p>
+        <div class="table-container">
+        <table class="table is-narrow is-striped is-fullwidth">
+          <thead><tr><th>Slice (what varies)</th><th>κ = 50</th><th>100</th><th>500</th><th>1000</th><th>2000</th><th>5000</th><th>exact / planning</th></tr></thead>
+          <tbody>
+            <tr><td>A1 initial offset (dx, dy) ±20&nbsp;mm, grasp carried</td><td>70&nbsp;%</td><td>48</td><td>65</td><td>65</td><td>30</td><td>39</td><td>96–100 / 100&nbsp;%</td></tr>
+            <tr><td>A2 initial tilt (roll, pitch) ±40°</td><td>32&nbsp;%</td><td>24</td><td>20</td><td>16</td><td>12</td><td><b>4</b></td><td>92–100 / 100&nbsp;%</td></tr>
+            <tr><td>A3 initial yaw ±60° × finger opening 0–24&nbsp;mm</td><td>23&nbsp;%</td><td>27</td><td>13</td><td>7</td><td>3</td><td>3</td><td>83–100 / 90–100&nbsp;%</td></tr>
+            <tr><td>A4 initial ball velocity (v<sub>x</sub>, v<sub>z</sub>) ±800&nbsp;mm/s</td><td>100&nbsp;%</td><td>100</td><td>88</td><td>64</td><td>44</td><td><b>32</b></td><td>(no velocity state)</td></tr>
+            <tr><td>B1 <em>target</em> offset ±20&nbsp;mm (reachable-goal map)</td><td>56&nbsp;%</td><td>56</td><td>56</td><td>68</td><td>36</td><td>40</td><td>84–100 / 100&nbsp;%</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="intro-note">Drake success / admissible starts on each coarse grid. A start that penetrates the hand is marked
+          invalid, never repaired (2 of 25 in A1).</p>
+        <ul>
+          <li><b>Less smoothing does not enlarge the physical basin. It ends smaller on every slice.</b> The drop is monotonic for
+            tilt (32&nbsp;% → 4&nbsp;%) and velocity (100&nbsp;% → 32&nbsp;%), nearly so for yaw × opening, and not monotonic for offsets
+            and targets, where κ&nbsp;≥&nbsp;2000 is still the worst. This holds with the low-level gains fixed at their
+            κ&nbsp;=&nbsp;100 tuning.</li>
+          <li><b>Neither quasi-dynamic plant predicts it.</b> The planning model succeeds on 90–100&nbsp;% of starts at every κ: at
+            κ&nbsp;=&nbsp;50, 20&nbsp;% of its contact force comes from fingers more than 3&nbsp;mm away (9&nbsp;% at κ&nbsp;=&nbsp;100, ≤&nbsp;4&nbsp;% at
+            κ&nbsp;≥&nbsp;500). The exact CQDC has no force at a distance, yet still succeeds on 83–100&nbsp;%. It even catches the ball
+            from a 24&nbsp;mm opening, because a quasi-dynamic step has no momentum: fingers close and the ball settles within the same
+            0.1&nbsp;s. In Drake, captures only work from openings of 3&nbsp;mm or less (once from 6&nbsp;mm), never from 12 or 24&nbsp;mm.</li>
+          <li><b>Physical failures are early, violent drops.</b> Median drop time is 0.2–0.44&nbsp;s. Dropped runs reach 95–184&nbsp;N
+            peak contact force (successes 31–90&nbsp;N), and the plan still puts a median 15–62&nbsp;N on fingers that are physically
+            more than 3&nbsp;mm off the ball (successes: about 0). At high κ the planner also fails more often mid-run (47 of 185 Drake
+            runs at κ&nbsp;=&nbsp;5000 vs 0 at κ&nbsp;=&nbsp;50) and solves are about 4× slower.</li>
+          <li><b>The boundaries are ragged.</b> Shifting every start by 0.25&nbsp;mm or 0.5° flips success in 0–24&nbsp;% of cells
+            (per κ). Single cells in the maps shouldn't be read on their own; the fractions are the robust quantity.</li>
+          <li><b>Changing the homing reference doesn't help.</b> Over 7 starts × 6 κ in Drake: homing to the grasp 17/42, to the
+            trial's own start posture 18, a reference opened 5&nbsp;mm 14, opened 15&nbsp;mm <b>7</b>, squeezed 2&nbsp;mm into the ball 17.
+            No reference rescues the 6 or 12&nbsp;mm captures. The planning model succeeds on all 42 with every reference, so it
+            can't rank them.</li>
+          <li><b>Start convention.</b> The earlier free-sphere runs start with the tips 1&nbsp;mm off the ball. In Drake that is a ball
+            in free fall at t&nbsp;=&nbsp;0, and κ&nbsp;=&nbsp;5000 fails to catch it, while every κ holds from touching tips. Here the touching
+            grasp is the nominal start, and 1&nbsp;mm is one point on the opening axis.</li>
+        </ul>
+      </div>
+      <figure class="figure-block">
+        <img src="./static/images/exp11/fractions.png" alt="Success fraction vs kappa per slice and plant">
+        <figcaption>Success fraction over admissible coarse-grid starts vs planner κ (Wilson 95&nbsp;% CI). Red: Drake physics;
+          blue: exact CQDC; grey: smoothed planning model. Dashed: the same A1/A2 grids shifted by 0.25&nbsp;mm / 0.5°.</figcaption>
+      </figure>
+      <figure class="figure-block">
+        <img src="./static/images/exp11/heatmap_A2.png" alt="Initial tilt basin per kappa and plant">
+        <figcaption>A2, initial tilt (roll, pitch), R<sub>0</sub>&nbsp;=&nbsp;R<sub>rp</sub>R<sup>*</sup>. Rows: Drake, exact CQDC, planning model;
+          columns: κ. Green = converged (number = convergence time [s]), red = dropped, orange = not converged in 5&nbsp;s;
+          small squares = refinement points.</figcaption>
+      </figure>
+      <div class="columns">
+        <div class="column"><figure class="figure-block">
+          <img src="./static/images/exp11/heatmap_A4w.png" alt="Initial velocity basin per kappa (Drake)">
+          <figcaption>A4, initial ball velocity (v<sub>x</sub>, v<sub>z</sub>) in Drake: the cleanest κ trend.</figcaption>
+        </figure></div>
+      </div>
+      <div class="columns">
+        <div class="column"><figure class="figure-block">
+          <img src="./static/images/exp11/heatmap_A1.png" alt="Initial offset basin per kappa and plant">
+          <figcaption>A1, initial offset with the grasp carried (fingers re-solved around the displaced ball). Grey = inadmissible
+            start (a proximal link penetrates).</figcaption>
+        </figure></div>
+        <div class="column"><figure class="figure-block">
+          <img src="./static/images/exp11/heatmap_A3.png" alt="Yaw by finger opening basin per kappa and plant">
+          <figcaption>A3, initial yaw × symmetric finger opening (gap &gt; 0 = capture, no initial contact force).</figcaption>
+        </figure></div>
+      </div>
+      <div class="columns">
+        <div class="column"><figure class="figure-block">
+          <img src="./static/images/exp11/heatmap_B1.png" alt="Reachable target map per kappa and plant">
+          <figcaption>B1, reachable-goal map: start at the grasp, target moved by (dx, dy). Not a basin.</figcaption>
+        </figure></div>
+        <div class="column"><figure class="figure-block">
+          <img src="./static/images/exp11/postures.png" alt="Nominal hand posture comparison">
+          <figcaption>C, nominal hand posture (homing reference only) × start × κ, Drake (top) and planning model (bottom).</figcaption>
+        </figure></div>
+      </div>
+      <figure class="figure-block">
+        <img src="./static/images/exp11/trajectories_A2.png" alt="Representative Drake trajectories">
+        <figcaption>Representative Drake runs from A2 at κ&nbsp;=&nbsp;50: converged, dropped, and not converged. Columns: position
+          error, orientation error, measured fingertip gaps, measured contact forces. Script and full report:
+          <code>experiments/11_basin_of_convergence/</code> (<code>run.py</code>, <code>report.py</code>, <code>TAKEAWAYS.md</code>).</figcaption>
+      </figure>
     </div>
   </div>
 </section>
@@ -1988,7 +2089,7 @@
 
       <h3 class="title is-4">Limitations</h3>
       <ul>
-        <li>Experiments 01–04 and 07 use the quasi-dynamic model (smoothed or exact). 05, 06, 08 and 10 use second-order physics.
+        <li>Experiments 01–04 and 07 use the quasi-dynamic model (smoothed or exact). 05, 06, 08 and 10 use second-order physics; 11 runs all three plants.
           The free-sphere study covers the Allegro only, with one run per setting (the pipeline is deterministic, but we haven't
           tested noise or seeds).</li>
         <li>The Allegro is covered by the gain tuning and single video runs, not full sweeps. Its grasp IK can't open the fingers
