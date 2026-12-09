@@ -1922,7 +1922,16 @@
           finger touches the ball. A planned release can therefore only happen if the plan's force on that finger goes to
           zero when the plan moves it away. At κ&nbsp;=&nbsp;100 it doesn't. The smoothed force across a gap falls off only as
           \(\approx 2\mu/(\kappa\phi)\) (4&nbsp;N at 5&nbsp;mm for a finger at rest, still 0.8&nbsp;N at the 25&nbsp;mm cutoff). In the plan's
-          lift-offs it is at least 4.8&nbsp;N (median 11&nbsp;N). Far-field forces this large keep the feed-forward pushing, so the
+          lift-offs it is at least 4.8&nbsp;N (median 11&nbsp;N).</p>
+        <p><b>This is also why the planner looks like it is gaiting.</b> Viewed by geometry alone, the plan is a gait. Each
+          finger runs a cycle: a stroke that turns the ball, then a return in which the fingertip moves 3–7&nbsp;mm off the
+          surface (43&nbsp;% of finger-steps, up to 7.1&nbsp;mm). The cycle is driven by the homing cost pulling the finger
+          back toward its nominal posture (<a href="#exp01">experiment&nbsp;01</a>). Counting a re-grasp whenever the gap
+          exceeds 3&nbsp;mm gives 4–7 per finger. But the lifted finger never stops pushing: through the smoothed contact it
+          still carries 5–35&nbsp;N across the gap. So in the plan, the ball is held and keeps turning during every
+          "lift-off", and no finger ever has to let go. Requiring the force to drop as well (under 0.5&nbsp;N) gives zero
+          re-grasps. The plan's gait is a gait in position only, not in force.</p>
+        <p>In execution, far-field forces this large keep the feed-forward pushing, so the
           finger stays on the ball and slides instead of lifting. The fix is to make the planned force consistent with
           contact: it must vanish when the planned gap opens. Two ways to get there:</p>
         <ul>
