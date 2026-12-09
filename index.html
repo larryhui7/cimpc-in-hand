@@ -1633,11 +1633,108 @@
         baseline, the controllers deliver the plan wherever physics allows it. The failures we report (no gait, short
         discovery radius on a free object, drops at handoffs) come from what the plan asks for.</p>
 
+      <h3 class="title is-4" id="plan-or-controller">9. Plan or controller? Why there is no gait, and why the ball falls</h3>
+      <p><b>Verdict: the plan.</b> Section&nbsp;8 shows that the controllers deliver what the plan asks for. This section shows
+        that what the plan asks for cannot produce a gait on a real free ball, and that the drops follow from requests physics
+        can't satisfy. Every claim below is checked against the same Drake runs (Allegro, free 1&nbsp;kg sphere).</p>
+      <figure class="figure-block">
+        <img src="./static/images/update/why_plan_fails.png" alt="Why there is no gait and why the ball falls">
+        <figcaption>(a) One finger over 3&nbsp;s (contact controller, κ&nbsp;=&nbsp;100, W<sub>r</sub>&nbsp;=&nbsp;0.1). Shaded: the plan lifts
+          this finger more than 3&nbsp;mm (dashed blue: planned next-step gap). Solid blue: measured gap, below zero, so the tip
+          stays pressed in. Black: fingertip velocity relative to the ball surface along the turning direction; negative means
+          the tip is sliding back. (b) The same for all four controllers: median slip in planned strokes vs planned
+          lift-offs, and the share of lift-off time the tip still touches. (c) Fingers starting 5/10/20&nbsp;mm from the ball:
+          ball height in the planning model (dots) vs Drake (dashed). (d) The plan's first-step forces in those starts.
+          (e) What precedes each drop after 0.3&nbsp;s in the W<sub>r</sub> and κ sweeps (21 runs, 4 controllers).
+          (f–h) The commonest cause, κ&nbsp;=&nbsp;3000, contact controller: fingers 1 and 3 lose contact while the plan still
+          loads them, and the plan predicts the ball held even as it falls. Script:
+          <code>experiments/05_planning_execution_gap/why_plan_fails.py</code>.</figcaption>
+      </figure>
+
+      <h4 class="title is-5">Why no gait: a planned re-grasp is executed as a slide along the ball</h4>
+      <p>We split every finger's time into the plan's <em>strokes</em> (planned gap under 3&nbsp;mm) and <em>lift-offs</em>
+        (planned gap over 3&nbsp;mm; 17–30&nbsp;% of finger-time), and measured what the real fingertip does in each, stroke by
+        stroke (κ&nbsp;=&nbsp;100, W<sub>r</sub>&nbsp;=&nbsp;0.1; all four controllers hold the ball for 8&nbsp;s).</p>
+      <div class="table-container"><table class="table is-narrow is-striped is-fullwidth">
+        <thead><tr><th></th><th>Contact</th><th>OSC</th><th>FF+pos</th><th>FF+torque</th></tr></thead>
+        <tbody>
+          <tr><td colspan="5"><b>Planned lift-offs</b> (plan: tip more than 3&nbsp;mm away)</td></tr>
+          <tr><td>tip still touching</td><td>100&nbsp;%</td><td>97&nbsp;%</td><td>95&nbsp;%</td><td>94&nbsp;%</td></tr>
+          <tr><td>measured gap, median</td><td>−0.3&nbsp;mm</td><td>−0.3</td><td>−0.2</td><td>−0.2</td></tr>
+          <tr><td>measured force, median</td><td>14.8&nbsp;N</td><td>11.6</td><td>9.7</td><td>10.0</td></tr>
+          <tr><td>tip velocity along the turn</td><td>−7.1&nbsp;mm/s</td><td>−3.9</td><td>−7.7</td><td>−8.0</td></tr>
+          <tr><td>slip relative to the ball surface</td><td>−18.6&nbsp;mm/s</td><td>−7.2</td><td>−18.2</td><td>−15.8</td></tr>
+          <tr><td colspan="5"><b>Planned strokes</b></td></tr>
+          <tr><td>measured force, median</td><td>40.2&nbsp;N</td><td>32.3</td><td>25.9</td><td>25.4</td></tr>
+          <tr><td>tip velocity along the turn</td><td>+6.3&nbsp;mm/s</td><td>+5.5</td><td>+5.2</td><td>+4.6</td></tr>
+          <tr><td>slip relative to the ball surface</td><td>−2.8&nbsp;mm/s</td><td>−2.3</td><td>−2.4</td><td>−2.3</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><b>The planned motion happens; the release doesn't.</b> In a stroke the tip moves with the turn and nearly sticks
+          to the surface (2–3&nbsp;mm/s slip): it drags the ball round. In a lift-off the tip moves back against the turn, as
+          planned, but it is still on the ball, pressed in and carrying 10–15&nbsp;N, so it slides back along the surface at
+          7–19&nbsp;mm/s. A planned re-grasp becomes a return slide. This confirms, stroke by stroke, the interpretation
+          we had only inferred before.</li>
+        <li><b>The cause is in the plan.</b> In those lift-offs the plan itself still asks for at least about 5&nbsp;N from
+          the finger (median 11&nbsp;N in the planning model) (<a href="#why-no-gait">mechanism</a>: smoothed contact lets a finger push across a gap). A finger can only
+          deliver that by touching. A controller that kept the planned 3–7&nbsp;mm gap would have to drop the planned force,
+          and tracking only the planned joints gives 0° of rotation (experiment&nbsp;05). The two references contradict each
+          other, and no gain choice resolves that.</li>
+        <li><b>It is the same in all four controllers</b>, which differ in structure (impedance, operational space, position
+          and torque feed-forward). A tuning problem would not reproduce identically across them.</li>
+      </ul>
+
+      <h4 class="title is-5">Why the ball falls when the fingers start away: the plan thinks it is already held</h4>
+      <ul>
+        <li><b>The plan never predicts a fall, by construction.</b> The quasi-dynamic model has no velocity for the ball: at
+          every step the ball must be in force balance. Over 30 MPC steps at κ&nbsp;=&nbsp;100 and 3000, the fingers' vertical
+          force on the ball is exactly 9.81&nbsp;N at every step, and the predicted ball moves at most 0.14&nbsp;mm per step.</li>
+        <li><b>From a gap, it holds the ball through the air.</b> With all fingertips 5, 10 or 20&nbsp;mm from the ball (the
+          experiment&nbsp;02 starts), the first planned step already applies 5–33&nbsp;N per finger and exactly 9.8&nbsp;N
+          upward. The planning model keeps the ball within 0.1&nbsp;mm of its start for 1&nbsp;s (c, d). In Drake the ball
+          falls 20–30&nbsp;mm in the first 0.1&nbsp;s, before any finger arrives.</li>
+        <li><b>So the planner never "discovers" these contacts.</b> As far as it knows, the contacts already exist. There is
+          no plan to reach for a falling ball, and no controller can deliver force through 5&nbsp;mm of air. This is why the
+          physical discovery radius on a free object is 2–3&nbsp;mm (<a href="#free-physics">section&nbsp;7</a>).</li>
+      </ul>
+
+      <h4 class="title is-5">Why the ball falls in a held grasp: the plan counts on forces physics can't give</h4>
+      <p>21 Drake runs in the W<sub>r</sub> and κ sweeps lose the ball after 0.3&nbsp;s. For each, we found the first finger
+        to lose contact in the 0.5&nbsp;s before the drop, and what the plan wanted from it at that moment (e):</p>
+      <ul>
+        <li><b>8 runs: the plan lifts a finger it still loads.</b> The finger loses contact while the plan asks
+          2.4–17.3&nbsp;N of it (median 6.7&nbsp;N) and places it a median 5.3&nbsp;mm from the ball; the ball goes a median
+          0.13&nbsp;s later. Example (f–h): at κ&nbsp;=&nbsp;3000 the plan moves fingers 1 and 3 away (7 and 9&nbsp;mm) at
+          once while still counting on them. In Drake both lose contact and only two fingers remain. Even with the ball
+          already 9&nbsp;mm down and falling, the plan's next step predicts it 1&nbsp;mm higher; it actually lands 17&nbsp;mm
+          lower.</li>
+        <li><b>7 runs: the plan squeezes.</b> With a stronger homing cost (W<sub>r</sub>&nbsp;≥&nbsp;1) the plan applies
+          70–190&nbsp;N in total. Every finger stays on, and the ball is shaken out.</li>
+        <li><b>4 runs: the plan really releases a finger</b> (planned force under 1&nbsp;N; κ&nbsp;≥&nbsp;30000), and the 2–3
+          fingers left can't hold the ball. The quasi-dynamic plan assumes the load moves to them within one step; a real
+          ball, with inertia, has already started to fall.</li>
+        <li><b>2 runs</b> (κ&nbsp;=&nbsp;100000): no contact is lost, and the ball slides out from under 2–3 lightly loaded
+          fingers (3–13&nbsp;N planned).</li>
+      </ul>
+      <p>In every category the trigger is a plan request: force from a finger that isn't there, too much force, or a handoff
+        with no inertia. 11 more runs drop in the first 0.3&nbsp;s, at W<sub>r</sub>&nbsp;≥&nbsp;3 and with FF+torque at
+        κ&nbsp;≥&nbsp;3000. There the first plans already pull fingers off the ball (<a href="#update">section&nbsp;3</a>).</p>
+      <p><b>Caveats.</b> Across the 12 conditions in these sweeps, all controllers drop the ball in 7, all hold it in 1, and in
+        the other 4 (W<sub>r</sub>&nbsp;=&nbsp;0.3 and 1, κ&nbsp;=&nbsp;300 and 1000) the contact controller holds while FF+torque, FF+pos
+        or OSC drop. That fits their lower load delivery (81–88&nbsp;% vs 99&nbsp;%), so near the edge the controller does
+        matter. 7 of the 21 had moved less than 10&nbsp;mm when the run stopped: the detector flags a ball moving faster than
+        100&nbsp;mm/s for 50&nbsp;ms, so these are grasps shaking loose rather than finished falls. The first-contact-loss test
+        (force under 0.5&nbsp;N and gap over 1&nbsp;mm for 50&nbsp;ms) is one choice of threshold. All results are single,
+        simulated runs.</p>
+
       <h3 class="title is-4">Why it isn't working</h3>
       <ol>
         <li><b>Smoothing makes releasing unnecessary</b> (<a href="#why-no-gait">mechanism</a>). At κ&nbsp;=&nbsp;100 a finger 3–7&nbsp;mm away can still push 6–20&nbsp;N, so the
           optimum never sets a finger's force to zero. A real finger has to touch to push, so a controller that delivers the
-          planned force keeps every finger on, and the object turns by rolling and sliding instead of gaiting.</li>
+          planned force keeps every finger on, and the object turns by rolling and sliding instead of gaiting. Measured
+          stroke by stroke, the planned lift-offs become slides back along the ball in all four controllers
+          (<a href="#plan-or-controller">section&nbsp;9</a>).</li>
         <li><b>The cost can't fix it.</b> A stronger homing cost lifts the fingers further but makes the plan push harder from a
           distance (52&nbsp;N at 9&nbsp;mm), forces that physics can't deliver, so the ball drops sooner.</li>
         <li><b>Real releases need a model the planner doesn't have.</b> Less smoothing (κ&nbsp;≥&nbsp;3000) produces true releases,
