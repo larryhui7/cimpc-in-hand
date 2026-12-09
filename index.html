@@ -1815,6 +1815,24 @@
         <li><b>It is the same in all four controllers</b>, which differ in structure (impedance, operational space, position
           and torque feed-forward). A tuning problem would not reproduce identically across them.</li>
       </ul>
+      <p><b>The core issue, and what would fix it.</b> Every working controller feeds the planned force forward
+        (\(\tau_{ff} = J^\top\bar F\), <a href="#controllers-math">equations</a>), and in physics a force exists only while the
+        finger touches the ball. A planned release can therefore only happen if the plan's force on that finger goes to
+        zero when the plan moves it away. At κ&nbsp;=&nbsp;100 it doesn't. The smoothed force across a gap falls off only as
+        \(\approx 2\mu/(\kappa\phi)\) (4&nbsp;N at 5&nbsp;mm for a finger at rest, still 0.8&nbsp;N at the 25&nbsp;mm cutoff). In the plan's
+        lift-offs it is at least 4.8&nbsp;N (median 11&nbsp;N). Far-field forces this large keep the feed-forward pushing, so the
+        finger stays on the ball and slides instead of lifting. The fix is to make the planned force consistent with
+        contact: it must vanish when the planned gap opens. Two ways to get there:</p>
+      <ul>
+        <li><b>On the planner side:</b> plan, or at least finalize the plan, with contact sharp enough that far-field forces
+          are negligible. At κ&nbsp;=&nbsp;3000 the force is under 0.5&nbsp;N beyond about 1.3&nbsp;mm.</li>
+        <li><b>On the controller side:</b> drop \(\bar F_i\) for a finger the plan places beyond a few millimetres.</li>
+      </ul>
+      <p>Either way the release becomes real. The ball must then be carried by the remaining fingers, and that handoff is
+        where it falls today: at κ&nbsp;≥&nbsp;3000 the plan releases, and Drake drops the ball 0.1–0.2&nbsp;s later (<a href="#update">section&nbsp;4</a>).
+        So matching the force feed-forward to contact is necessary for a gait but not sufficient. The plan also has to budget
+        the handoff, which a quasi-dynamic model with no inertia does not do. We have not yet tested the controller-side
+        gating.</p>
 
       <h4 class="title is-5">Why the ball falls when the fingers start away: the plan thinks it is already held</h4>
       <ul>
