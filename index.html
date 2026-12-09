@@ -81,7 +81,7 @@
               <span class="link-block">
                 <a href="#gallery" class="button is-normal is-rounded is-dark">
                   <span class="icon"><i class="fas fa-film"></i></span>
-                  <span>113 Videos</span>
+                  <span>115 Videos</span>
                 </a>
               </span>
               <span class="link-block">
@@ -158,7 +158,8 @@
             turn out to be force at a distance: the planner never truly lets go. Raising the homing weight doesn't change
             that. Less smoothing (κ&nbsp;≥&nbsp;3000) does produce real releases, but in Drake the ball drops at the
             handoffs. With retuned gains, every feed-forward controller holds the ball for 8&nbsp;s by rolling and sliding,
-            with no gait. On a hinge, where nothing can fall, real gaits do appear (16 releases on a rod in the exact plant).
+            with no gait. Even on the hinge, the planning-model gait has no real releases. Real gaits appear only when the
+            plans are executed without smoothing, where nothing can fall (16 releases on a rod in the exact plant).
             <a href="#update">Evidence and explanation.</a>
           </p>
         </div>
@@ -183,9 +184,10 @@
         <span class="finding-num">2</span>
         <p><b>Finger gaiting is planned on the hinge, and the homing cost drives it.</b>
           A single 8&nbsp;s plan already contains 3–4 lift-offs per finger, and every one is predicted in advance.
-          Without the homing cost there are none. <b>But on a free sphere the lift-offs are not releases:</b> the
-          finger still pushes 6–20&nbsp;N across the gap, and no homing weight up to 300× the default creates a real
-          release.</p>
+          Without the homing cost there are none. <b>But in the planning model the lift-offs are not releases</b>, on the
+          hinge or the free sphere: the lifted finger still pushes (≥&nbsp;4.4&nbsp;N at baseline on the hinge, 6–20&nbsp;N on the
+          free sphere), and no homing weight up to 300× the default creates a real release. Real releases appear only
+          without smoothing.</p>
       </div></div>
       <div class="column is-half"><div class="finding">
         <span class="finding-num">3</span>
@@ -406,11 +408,16 @@
             entirely by force at a distance (97&nbsp;% of torque). <b>But executed in the exact plant, every κ from 10 to 1000
             still rotates fully with real gaiting.</b> Closed-loop replanning turns force-at-a-distance plans into real
             touch–push–release cycles. Smoothing costs tracking accuracy (8× worse at κ = 10), not success.</li>
+          <li><b>December correction: in the planning model these re-grasps are lift-offs, not releases.</b> The counts above use
+            gap&nbsp;&gt;&nbsp;3&nbsp;mm only. Requiring the planned force to drop below 0.5&nbsp;N as well, the baseline has 0 real
+            releases (every finger keeps ≥&nbsp;4.4&nbsp;N), and so does \(W_r\)&nbsp;=&nbsp;30 for both hands, despite 2–6 gap-based
+            re-grasps per finger. "Strictly one finger in contact" holds only under the 3&nbsp;mm contact threshold. The exact-plant
+            results are unaffected: there a finger off the object carries no force. <a href="#update">Details.</a></li>
         </ul>
       </div>
       <figure class="figure-block narrow">
         <img src="./static/images/homing.png" alt="Re-grasps vs homing weight">
-        <figcaption>Re-grasps in a 362° rotation vs the homing weight \(W_r\) (DG-3F-M, planning model).</figcaption>
+        <figcaption>Gap-based re-grasps (gap &gt; 3&nbsp;mm, force not checked) in a 362° rotation vs the homing weight \(W_r\) (DG-3F-M, planning model). With the force check, these are 0 real releases (see the correction above).</figcaption>
       </figure>
       <div class="columns">
         <div class="column"><figure class="vid-card">
@@ -432,6 +439,23 @@
   </figcaption>
 </figure></div>
       </div>
+      <div class="columns"><div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/01/dg3fm_homing_wr30.jpg">
+    <source src="./static/videos/01/dg3fm_homing_wr30.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Massive homing weight (W_r = 30, 300× baseline)</b>: rotation 100%, min re-grasps (gap only) 6, far torque 41%; <b>0 real releases</b>: every finger keeps ≥ 5.4&nbsp;N (median 10.6&nbsp;N across gaps of up to 12&nbsp;mm)</p>
+  </figcaption>
+</figure></div><div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/01/allegro_homing_wr30.jpg">
+    <source src="./static/videos/01/allegro_homing_wr30.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Massive homing weight (W_r = 30, 300× baseline)</b>: rotation 98%, min re-grasps (gap only) 2, far torque 33%; <b>0 real releases</b>: every finger keeps ≥ 2.0&nbsp;N (median 6.1&nbsp;N across gaps of up to 18&nbsp;mm)</p>
+  </figcaption>
+</figure></div></div>
     </div>
 
     <!-- 02 -->
@@ -990,7 +1014,30 @@
         <img src="./static/images/update/homing_gait.png" alt="Releases, planned force and hold time vs homing weight">
         <figcaption>Free Allegro sphere vs homing weight. Left: gap-only lift-offs rise, real releases stay at zero in the plan and in all three controllers. Middle: the force the plan applies across a &gt; 3&nbsp;mm gap triples. Right: hold time in Drake.</figcaption>
       </figure>
-      <!--WR30-->
+      <p><b>The same holds on the hinge.</b> We reran experiment 01's hinge task (sphere on a hinge, planning model) with
+        \(W_r\)&nbsp;=&nbsp;30 and counted real releases from the planned forces. The gap-based count says 6 (DG-3F-M) and 2
+        (Allegro) re-grasps per finger, but <b>neither hand has a single real release</b>: the lowest force any finger carries
+        over the run is 5.4&nbsp;N (DG-3F-M) and 2.0&nbsp;N (Allegro). The hinge baseline (DG-3F-M, \(W_r\)&nbsp;=&nbsp;0.1, saved
+        log of experiment 01) also has 0 real releases, and every finger keeps at least 4.4&nbsp;N. So in the planning model the
+        gait of experiment 01 is lift-offs under load on the hinge too. Real releases on the hinge appear only when the plans
+        are executed without smoothing (exact plant, experiments 01 and 10), where a finger off the object carries no force.</p>
+      <div class="columns"><div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/01/dg3fm_homing_wr30.jpg">
+    <source src="./static/videos/01/dg3fm_homing_wr30.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Massive homing weight (W_r = 30, 300× baseline)</b>: rotation 100%, min re-grasps (gap only) 6, far torque 41%; <b>0 real releases</b>: every finger keeps ≥ 5.4&nbsp;N (median 10.6&nbsp;N across gaps of up to 12&nbsp;mm)</p>
+  </figcaption>
+</figure></div><div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/01/allegro_homing_wr30.jpg">
+    <source src="./static/videos/01/allegro_homing_wr30.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Massive homing weight (W_r = 30, 300× baseline)</b>: rotation 98%, min re-grasps (gap only) 2, far torque 33%; <b>0 real releases</b>: every finger keeps ≥ 2.0&nbsp;N (median 6.1&nbsp;N across gaps of up to 18&nbsp;mm)</p>
+  </figcaption>
+</figure></div></div>
 
       <h3 class="title is-4">4. Less smoothing does create releases, and the ball drops at the handoffs</h3>
       <div class="table-container">
@@ -1223,7 +1270,8 @@
         <li><b>Read the paper's equations against each other.</b> Its discrete model (17) omits the feedforward that its control law
           (19) applies.</li>
         <li><b>Define events by force as well as geometry.</b> Counting a re-grasp whenever a fingertip's gap exceeds 3&nbsp;mm
-          reported 4–7 re-grasps per finger on the free sphere. Requiring the force to drop as well gave zero.</li>
+          reported 4–7 re-grasps per finger on the free sphere and 2–6 on the hinge at \(W_r\)&nbsp;=&nbsp;30. Requiring the force
+          to drop as well gave zero in both.</li>
         <li><b>Retune before blaming the method.</b> The first free-sphere drops looked like a planner failure. They were mostly
           gains tuned on another task: retuned, four controllers hold the ball for 8&nbsp;s.</li>
       </ol>
@@ -1268,7 +1316,7 @@
       meaningless, so the captions give the drop time instead.
     </p>
     <details class="gallery-group">
-  <summary><span class="exp-num">01</span> Finger gaiting <span class="count">8 videos</span></summary>
+  <summary><span class="exp-num">01</span> Finger gaiting <span class="count">10 videos</span></summary>
   <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
   <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/01/allegro_baseline.jpg">
     <source src="./static/videos/01/allegro_baseline.mp4" type="video/mp4">
@@ -1444,6 +1492,22 @@
   <figcaption>
     <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
     <p><b>FF+pos, κ = 10000 (gains retuned)</b>: <b>dropped</b> at 0.17 s; 78 planner failures</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/01/dg3fm_homing_wr30.jpg">
+    <source src="./static/videos/01/dg3fm_homing_wr30.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Massive homing weight (W_r = 30, 300× baseline)</b>: rotation 100%, min re-grasps (gap only) 6, far torque 41%; <b>0 real releases</b>: every finger keeps ≥ 5.4&nbsp;N (median 10.6&nbsp;N across gaps of up to 12&nbsp;mm)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/01/allegro_homing_wr30.jpg">
+    <source src="./static/videos/01/allegro_homing_wr30.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">hinge</span></div>
+    <p><b>Massive homing weight (W_r = 30, 300× baseline)</b>: rotation 98%, min re-grasps (gap only) 2, far torque 33%; <b>0 real releases</b>: every finger keeps ≥ 2.0&nbsp;N (median 6.1&nbsp;N across gaps of up to 18&nbsp;mm)</p>
   </figcaption>
 </figure></div></div>
 </details>
