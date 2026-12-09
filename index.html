@@ -1513,6 +1513,85 @@
   </figcaption>
 </figure></div></div>
 
+      <h3 class="title is-4" id="controllers-ok">8. The low-level controllers are not the bottleneck</h3>
+      <p>If the controllers were poorly tuned, the failures above could be theirs rather than the planner's. We checked
+        this directly on the free-sphere task (Allegro, 1&nbsp;kg, κ&nbsp;=&nbsp;100, W<sub>r</sub>&nbsp;=&nbsp;0.1), with the gains used in
+        every free-sphere physics run. The controllers execute what the plan asks wherever physics allows it. Where runs
+        fail, the plan is asking for something physics can't do.</p>
+      <figure class="figure-block">
+        <img src="./static/images/update/controller_evidence.png" alt="Controller tracking evidence: free-space tracking, force tracking, yaw tracking, force at a distance, agreement across controllers">
+        <figcaption>(a) Without the ball: fingertip error when tracking the planner's finger motion (no force feed-forward).
+          (b) On the ball, 8&nbsp;s closed loop: measured vs planned normal force, every 10&nbsp;ms, on fingers the plan loads
+          (&gt;&nbsp;1&nbsp;N). (c) Contact controller, finger 2: measured force follows the plan through every load change.
+          (d) Ball yaw vs reference. (e) The part no controller can deliver: the share of planned normal force requested from
+          fingertips the plan itself puts more than 3&nbsp;mm from the ball. (f) Outcome agreement of the contact controller,
+          OSC and FF+pos across the 231 reachable conditions of experiments 01–04 (held for the whole run, dropped within 1&nbsp;s,
+          dropped later, or not all the same). Script: <code>experiments/05_planning_execution_gap/controller_evidence.py</code>.</figcaption>
+      </figure>
+      <ul>
+        <li><b>Without the ball they follow the planned motion to a fraction of a millimetre.</b> Tracking the planner's
+          finger path in free space, fingertip error is 0.02–0.12&nbsp;mm RMS (at most 0.41&nbsp;mm) and joint error
+          0.04–0.09° RMS, using under 2&nbsp;% of the torque limit (a).</li>
+        <li><b>On the ball they deliver the planned force and the planned rotation.</b> Over the 8&nbsp;s baseline:</li>
+      </ul>
+      <div class="table-container">
+      <table class="table is-narrow is-striped is-fullwidth">
+        <thead><tr><th>Controller</th><th>Ball</th><th>Final yaw (ref. 132.9°)</th><th>Mean |yaw error|</th><th>Ball vs plan per step</th>
+          <th>Planned load delivered</th><th>Normal-force error RMS</th><th>Loaded finger not touching</th><th>Peak torque / limit</th><th>Joint-torque error vs plan</th></tr></thead>
+        <tbody>
+          <tr><td>PD (no feed-forward)</td><td>dropped 0.11&nbsp;s</td><td>–</td><td>2.6°</td><td>48&nbsp;mm</td><td>0.7&nbsp;%</td><td>20.5&nbsp;N</td><td>98&nbsp;%</td><td>0.16</td><td>99&nbsp;%</td></tr>
+          <tr><td>FF+torque</td><td><b>held 8&nbsp;s</b></td><td>132.6°</td><td>1.1°</td><td>0.8&nbsp;mm</td><td>81&nbsp;%</td><td>6.3&nbsp;N</td><td>2.1&nbsp;%</td><td>0.39</td><td>21&nbsp;%</td></tr>
+          <tr><td>FF+pos</td><td><b>held 8&nbsp;s</b></td><td>134.1°</td><td>1.1°</td><td>0.8&nbsp;mm</td><td>81&nbsp;%</td><td>6.4&nbsp;N</td><td>1.9&nbsp;%</td><td>0.42</td><td>22&nbsp;%</td></tr>
+          <tr><td>Contact controller (paper)</td><td><b>held 8&nbsp;s</b></td><td>132.1°</td><td>1.1°</td><td>1.3&nbsp;mm</td><td><b>99&nbsp;%</b></td><td>4.4&nbsp;N</td><td>0.2&nbsp;%</td><td>0.53</td><td>13&nbsp;%</td></tr>
+          <tr><td>OSC</td><td><b>held 8&nbsp;s</b></td><td>132.2°</td><td>0.9°</td><td>1.0&nbsp;mm</td><td>88&nbsp;%</td><td>5.1&nbsp;N</td><td>1.2&nbsp;%</td><td>0.46</td><td>13&nbsp;%</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <ul>
+        <li>"Loaded finger not touching" is the share of samples where the plan loads a finger (&gt;&nbsp;1&nbsp;N) that has no real
+          contact in Drake. No controller saturates its joints. PD is the control case: without the force feed-forward the
+          fingers stop short of the ball, and it drops at once (experiment 05).</li>
+        <li><b>What they can't deliver is the planner's force at a distance.</b> 8–15&nbsp;% of the planned normal force (a mean of
+          8.5–16.8&nbsp;N, about the ball's weight) is requested from fingertips the plan places more than 3&nbsp;mm from the ball (e).
+          A real fingertip can't push from there, so the controllers keep the fingers on the ball instead
+          (<a href="#why-no-gait">why there is no gait</a>).</li>
+        <li><b>Three controllers built very differently fail at the same conditions.</b> Across experiments 01–04, the contact
+          controller, OSC and FF+pos reach the same outcome in 176 of 231 conditions (76&nbsp;%), and agree on held vs not held
+          in 81&nbsp;%. None of them produces a gait in any condition (f). If tuning drove the failures, the three would fail in
+          different places.</li>
+        <li><b>The selected gains are a measured optimum, not a guess.</b> Each controller was tuned on this task over a grid
+          (52 runs; selected by longest hold, then best yaw tracking), and the selected setting holds the ball for the whole run
+          with every controller that has a force feed-forward.</li>
+      </ul>
+      <figure class="figure-block">
+        <img src="./static/images/update/tuning_free.png" alt="Gain tuning on the free-rotation task">
+        <figcaption>Every gain setting tried on the free-rotation task (left: how long the ball is held; right: mean yaw error until
+          a drop). Star: the setting used everywhere on the free sphere. Script: <code>controller_tracking.py tune</code>.</figcaption>
+      </figure>
+      <details class="gallery-group">
+        <summary>Full diagnostics: contact controller vs its reference over 8&nbsp;s, and free-space tracking of all five controllers</summary>
+        <figure class="figure-block">
+          <img src="./static/images/update/detail_contact_freetuned.png" alt="Contact controller tracking the CI-MPC plan in detail">
+          <figcaption>Contact controller tracking the plan: joint and fingertip error, measured vs planned normal force, torque use,
+            the plan's own friction-cone use, and (bottom) the plan's own fingertip gap where it requests force (dots: force
+            requested from more than 3&nbsp;mm).</figcaption>
+        </figure>
+        <figure class="figure-block">
+          <img src="./static/images/update/free_space_tracking_freetuned.png" alt="Free-space tracking of the planned finger motion">
+          <figcaption>Tracking the planned finger motion without the ball. Left: motion only, every controller on the reference.
+            Right: with the plan's contact forces fed forward but nothing to push on, the fingers move past the planned path,
+            as a force feed-forward should. In contact the same offset is what presses the fingertip on the ball.</figcaption>
+        </figure>
+      </details>
+      <p><b>Caveats.</b> The gains were tuned once, at the baseline. For FF+torque and FF+pos only one or two settings on the grid
+        hold the ball, so the working window is narrow. In the 55 conditions where the three controllers disagree, it is mostly
+        "held vs dropped late" (3–7&nbsp;s) away from the baseline, and per-condition tuning might rescue some of those. FF+torque,
+        FF+pos and OSC deliver 81–88&nbsp;% of the planned load, the contact controller 99&nbsp;%. Of the 121 conditions where all three
+        drop the ball within 1&nbsp;s, most are experiment 02 starts with the fingers 5&nbsp;mm or more away, where the ball falls
+        before any controller can act. All runs are single, simulated runs. What the evidence supports is that, at the
+        baseline, the controllers deliver the plan wherever physics allows it. The failures we report (no gait, short
+        discovery radius on a free object, drops at handoffs) come from what the plan asks for.</p>
+
       <h3 class="title is-4">Why it isn't working</h3>
       <ol>
         <li><b>Smoothing makes releasing unnecessary</b> (<a href="#why-no-gait">mechanism</a>). At κ&nbsp;=&nbsp;100 a finger 3–7&nbsp;mm away can still push 6–20&nbsp;N, so the
@@ -1529,7 +1608,8 @@
         <li><b>The plan gaits only where physics can't follow.</b> Releases become frequent only for a light ball at a fast
           reference, where the plan already lets the object drift 43–88&nbsp;mm and the planner itself crashes. At the speed the
           hand can hold, the task needs no gait.</li>
-        <li><b>The low-level controller is a narrow window.</b> Gains don't transfer between hands, tasks, κ or object mass.
+        <li><b>The low-level controller is a narrow window.</b> At the baseline the tuned controllers deliver the plan
+          (<a href="#controllers-ok">section&nbsp;8</a>), but gains don't transfer between hands, tasks, κ or object mass.
           Exact feed-forward drops the ball and stiff tracking follows the plan's positions, which stop 1–3&nbsp;mm short of
           the object.</li>
         <li><b>Where nothing can fall, gaiting is real.</b> On a hinge, without smoothing, the exact plant releases every finger
