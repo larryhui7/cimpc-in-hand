@@ -1122,6 +1122,47 @@
           <code>experiments/05_planning_execution_gap/why_no_gait.py</code>.</figcaption>
       </figure>
 
+      <h4 class="title is-5" id="follows-plan">The controller does follow the plan. So why no gait?</h4>
+      <p><b>Lower κ means more smoothing.</b> One smoothed step with zero input, measuring the force on the index finger
+        as its gap grows (<code>experiments/11_basin_of_convergence/run.py check</code>):</p>
+      <div class="table-container"><table class="table is-narrow is-striped is-fullwidth">
+        <thead><tr><th>Gap</th><th>κ = 50</th><th>κ = 100</th><th>κ = 500</th><th>κ = 1000</th><th>κ = 2000</th><th>κ = 5000</th></tr></thead>
+        <tbody>
+          <tr><td>1&nbsp;mm</td><td>19.9&nbsp;N</td><td>12.8</td><td>4.3</td><td>2.6</td><td>1.5</td><td>0.74</td></tr>
+          <tr><td>10&nbsp;mm</td><td>6.1&nbsp;N</td><td>3.1</td><td>0.61</td><td>0.30</td><td>0.15</td><td>0.06</td></tr>
+          <tr><td>20&nbsp;mm</td><td>2.1&nbsp;N</td><td>1.0</td><td>0.20</td><td>0.10</td><td>0.05</td><td>0.02</td></tr>
+        </tbody>
+      </table></div>
+      <p>At a fixed gap the force scales roughly as 1/κ, as the log barrier predicts: the contact impulse goes like
+        1/(κφ), so a smaller κ spreads force further across a gap. At κ&nbsp;=&nbsp;100, about 3&nbsp;N still acts through
+        a 10&nbsp;mm gap.</p>
+      <p>The low-level controller does follow the plan. But at κ&nbsp;=&nbsp;100 the plan never asks a finger to let go, so
+        there's no release for the controller to follow.</p>
+      <ul>
+        <li><b>What the plan's "gait" really is.</b> At κ&nbsp;=&nbsp;100 a finger lifts 3–7&nbsp;mm off the ball in the plan, but
+          the plan keeps about 5&nbsp;N of normal force on it the whole time. The smoothed model allows a loaded finger to sit
+          across a gap: that's the 1/(κφ) barrier force above. Controller tracking
+          (<code>05_planning_execution_gap/results/controller_tracking/summary_tuned.csv</code>, hold window) measured it:
+          the plan puts an average of 4.3&nbsp;N (contact controller) or 6.7&nbsp;N (OSC) of normal force on fingers that it
+          itself places more than 3&nbsp;mm from the ball. It loads fingers at an average planned gap of about
+          1.6–1.7&nbsp;mm.</li>
+        <li><b>What the controller does with that.</b> Each MPC step hands it two references that contradict each other: a
+          joint path that opens the finger by a few millimetres, and about 5&nbsp;N of force at that finger. The contact
+          controller and OSC both apply the force as feed-forward (\(\tau_{ff} = J^\top \bar F\)). In physics, force only
+          gets through by touching, so the feed-forward pushes the tip back onto the ball. Holding the planned gap instead
+          would deliver zero force. With the tuned gains the force wins, because that is what holds a 1&nbsp;kg ball against
+          gravity, and the ball turns by rolling and sliding under fingers that never leave. That's why the free physics
+          runs at κ&nbsp;=&nbsp;100 hold for 8&nbsp;s with 0 real releases. Experiment 05 found the same thing from the other side:
+          tracking only the planned joints gives 0° of rotation, while tracking the planned forces works.</li>
+        <li><b>When physics does gait.</b> At κ&nbsp;≳&nbsp;3000, the plan's lift-off phases carry roughly zero force: true
+          releases. The controller then really lets go, and Drake shows real releases
+          (<code>allegro_free_physics_osc_kappa3000_gait.mp4</code>: 3 releases). But during a release the remaining fingers
+          must carry the ball, and in physics the plan's force budget for that is wrong. Handoffs drop the ball about
+          0.12–0.22&nbsp;s after a release (<a href="#update">section&nbsp;5</a>, the gait sweep), and that run drops at 6.2&nbsp;s.</li>
+      </ul>
+      <p>So this is not a tracking failure. At low κ the "gait" exists only because the smoothed model lets a finger push
+        through a gap. At high κ the gait is real, but the grasp isn't robust enough to survive it.</p>
+
       <h3 class="title is-4">2. Why the ball first dropped: gains, not the plan</h3>
       <ul>
         <li><b>Default gains, slip at 0.26&nbsp;s.</b> At 0.2&nbsp;s the plan releases finger 1 and expects finger 2, 12–15&nbsp;mm
