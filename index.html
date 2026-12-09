@@ -37,6 +37,7 @@
       <a class="navbar-item" href="#method">Method</a>
       <a class="navbar-item" href="#implementation">Implementation</a>
       <a class="navbar-item" href="#experiments">Experiments</a>
+      <a class="navbar-item" href="#update">Why gaiting fails</a>
       <a class="navbar-item" href="#lessons">Lessons</a>
       <a class="navbar-item" href="#gallery">All videos</a>
       <a class="navbar-item" href="#references">References</a>
@@ -80,7 +81,7 @@
               <span class="link-block">
                 <a href="#gallery" class="button is-normal is-rounded is-dark">
                   <span class="icon"><i class="fas fa-film"></i></span>
-                  <span>82 Videos</span>
+                  <span>113 Videos</span>
                 </a>
               </span>
               <span class="link-block">
@@ -109,8 +110,10 @@
         (left: oblique view, right: top view). The fingers start 10&nbsp;mm from the object and every solve starts from
         zero controls. Contact-implicit MPC re-plans every 0.1&nbsp;s on a <em>smoothed</em> contact model, and each
         action is executed in that same model (no physics, no low-level controller). It tracks 100% of the commanded
-        rotation with no measurable drift, and each finger re-grasps at least three times. Dots mark fingertips within
-        3&nbsp;mm of the object.
+        rotation with no measurable drift. Each fingertip lifts more than 3&nbsp;mm off at least three times, but these
+        are not real re-grasps: in the smoothed model the finger keeps pushing across the gap, and on the free sphere at
+        κ&nbsp;=&nbsp;100 the planner never lets any finger's force drop near zero (<a href="#update">December update</a>).
+        Dots mark fingertips within 3&nbsp;mm of the object.
       </h2>
     </div>
   </div>
@@ -139,7 +142,8 @@
             We re-implemented the planner (control-limited box-DDP [3] on the smoothed quasi-dynamic CQDC contact
             model [2]) on two hands, a 3-finger Tesollo DG-3F-M and a 4-finger Allegro. We added a second-order Drake [4]
             physics plant with five low-level controllers and ran <b>nine experiments</b> on what limits discovery and
-            when plans transfer to physics.
+            when plans transfer to physics, plus a follow-up study of finger gaiting on a free object and a rod
+            (experiment 10).
           </p>
           <p>
             <b>Short answer:</b> discovery is local. But the locality is an explicit, tunable cutoff
@@ -147,6 +151,15 @@
             κ. Inside that radius, smoothing couples a finger to the object almost fully. Outside it, there is no
             gradient at all. The radius can be widened, at a compute cost that grows linearly with the number of
             contact pairs.
+          </p>
+          <p>
+            <b>Update (December 2026): finger gaiting doesn't survive physics yet.</b> When we count a release as
+            gap&nbsp;&gt;&nbsp;3&nbsp;mm <em>and</em> force&nbsp;&lt;&nbsp;0.5&nbsp;N, the free-sphere "re-grasps" we reported
+            turn out to be force at a distance: the planner never truly lets go. Raising the homing weight doesn't change
+            that. Less smoothing (κ&nbsp;≥&nbsp;3000) does produce real releases, but in Drake the ball drops at the
+            handoffs. With retuned gains, every feed-forward controller holds the ball for 8&nbsp;s by rolling and sliding,
+            with no gait. On a hinge, where nothing can fall, real gaits do appear (16 releases on a rod in the exact plant).
+            <a href="#update">Evidence and explanation.</a>
           </p>
         </div>
       </div>
@@ -168,9 +181,11 @@
       </div></div>
       <div class="column is-half"><div class="finding">
         <span class="finding-num">2</span>
-        <p><b>Finger gaiting is genuinely planned, but the homing cost drives it.</b>
-          A single 8&nbsp;s plan already contains 3–4 re-grasps per finger, and every release is predicted in advance.
-          Without the homing cost there are no re-grasps at all.</p>
+        <p><b>Finger gaiting is planned on the hinge, and the homing cost drives it.</b>
+          A single 8&nbsp;s plan already contains 3–4 lift-offs per finger, and every one is predicted in advance.
+          Without the homing cost there are none. <b>But on a free sphere the lift-offs are not releases:</b> the
+          finger still pushes 6–20&nbsp;N across the gap, and no homing weight up to 300× the default creates a real
+          release.</p>
       </div></div>
       <div class="column is-half"><div class="finding">
         <span class="finding-num">3</span>
@@ -193,10 +208,10 @@
       </div></div>
       <div class="column is-half"><div class="finding">
         <span class="finding-num">6</span>
-        <p><b>With a free object and real gravity, the planned gait drops it.</b>
-          The planning model holds the sphere with smoothed contact from a distance. In physics it falls, or slides onto
-          the hand, at the first planned finger release. Nonlocal discovery also costs compute: a 100&nbsp;mm radius is
-          22× slower.</p>
+        <p><b>With a free object, physics can hold <em>or</em> gait, not both.</b>
+          With gains tuned on the free task, four controllers hold the 1&nbsp;kg sphere for 8&nbsp;s with no release.
+          Less smoothing (κ&nbsp;≥&nbsp;3000) makes the plan really release fingers, but every run that gaits repeatedly
+          drops the ball, usually 0.1–0.2&nbsp;s after a release starts. Only three runs survive a single handoff.</p>
       </div></div>
     </div>
   </div>
@@ -291,7 +306,7 @@
         <tbody>
           <tr><td><span class="tag plant-model">planning model</span> smoothed CQDC, the planner's own model</td><td>yes, within 25&nbsp;mm</td><td>no</td><td>the planner solves the task under its own assumptions</td><td>01–04, 07, 09</td></tr>
           <tr><td><span class="tag plant-exact">exact CQDC</span> same model, κ → ∞</td><td>no</td><td>no</td><td>whether plans survive without force at a distance</td><td>01, 05, 07</td></tr>
-          <tr><td><span class="tag plant-physics">Drake physics</span> MultibodyPlant, compliant point contact</td><td>no</td><td>yes</td><td>transfer to second-order dynamics, through a low-level controller</td><td>05, 06, 08</td></tr>
+          <tr><td><span class="tag plant-physics">Drake physics</span> MultibodyPlant, compliant point contact</td><td>no</td><td>yes</td><td>transfer to second-order dynamics, through a low-level controller</td><td>05, 06, 08, 10</td></tr>
         </tbody>
       </table>
       </div>
@@ -305,7 +320,7 @@
     <h2 class="title is-3 has-text-centered">Implementation</h2>
     <div class="content">
       <p>
-        Everything is in Python on top of <b>Drake 1.58</b> and <b>qsim</b> (pinned to commit <code>c917755</code>
+        Everything is in Python on top of <b>Drake 1.58</b> [4] and <b>qsim</b> [5] (pinned to commit <code>c917755</code>
         and patched to build on Drake 1.58, plus a fix for a crash when computing gradients with no contacts). qsim's
         C++ core evaluates the smoothed CQDC step and its derivatives \(f\), \(f_x\), \(f_u\). The DDP is our own
         (no Crocoddyl). One <code>./setup.sh</code> builds the environment in 1–2 minutes.
@@ -321,7 +336,13 @@
           <tr><td><code>core/lab.py</code></td><td>Experiment harness: closed-loop MPC with hooks (plant, warm start, observation, perturbation), metrics (gait, anticipation, far-field torque), parallel map.</td></tr>
           <tr><td><code>core/sim.py</code></td><td>Second-order Drake plant and the five low-level controllers.</td></tr>
           <tr><td><code>core/render.py</code></td><td>Offscreen VTK rendering of logged runs to MP4 (the videos on this page).</td></tr>
+          <tr><td><code>experiments/05_planning_execution_gap/</code> follow-ups</td><td><code>slip_analysis.py</code>,
+            <code>controller_tracking.py</code> (run, torque, sweep, tune [--kappa K]), <code>free_space_tracking.py</code>,
+            <code>homing_gait.py</code> (W_r or κ sweep), <code>gait_sweep.py</code> (κ × mass × speed, per-setting tuning);
+            write-up in <code>FINDINGS_2026-12-03.md</code>.</td></tr>
           <tr><td><code>experiments/01…09/</code></td><td>One <code>run.py</code> per experiment (fixed seeds, parameters at the top), a <code>TAKEAWAYS.md</code> and <code>results/</code>.</td></tr>
+          <tr><td><code>experiments/10_rod_rotation/</code></td><td>Cylindrical rod (row of spheres in the planner, true cylinder
+            in Drake), on a hinge and free, in all three plants.</td></tr>
         </tbody>
       </table>
       </div>
@@ -357,7 +378,8 @@
   <div class="container is-max-desktop">
     <h2 class="title is-3 has-text-centered">Experiments</h2>
     <p class="has-text-centered intro-note">
-      Nine experiments, each one script with fixed seeds. Videos play while they're on screen. Each shows an oblique
+      Nine experiments, each one script with fixed seeds (experiment 10 and the free-sphere follow-ups are in
+      <a href="#update">Why gaiting fails</a>). Videos play while they're on screen. Each shows an oblique
       and a top view (dots mark fingertips within 3&nbsp;mm of the object) and timelines of yaw, fingertip gaps and
       force, drift or solve time. Tags give the hand, the plant and the object.
     </p>
@@ -573,6 +595,9 @@
           <li><b>Free sphere:</b> the DG-3F-M holds it with all three fingers for about 5&nbsp;s. At the first planned release,
             the two remaining fingers can't hold it, and it falls. The gait that works in the planning model relies on
             smoothed contact holding the sphere from a distance.</li>
+          <li><b>Allegro free sphere, followed up</b> (<a href="#update">details</a>): the early drops were mostly a gain
+            problem. Gains tuned on the hinge don't transfer; with gains tuned on the free task, four controllers hold the
+            ball for 8&nbsp;s, but with no finger ever releasing.</li>
         </ul>
       </div>
       <div class="columns is-multiline">
@@ -634,6 +659,10 @@
             near-optimal. On the Allegro, only 10 of 51 work. With its own gains, OSC reaches 100&nbsp;% and the contact
             controller 99&nbsp;%, but FF+pos fails at every stiffness (≤ 44&nbsp;%). The Allegro's longer, more compliant fingers
             need a loop on measured force or task-space error.</li>
+          <li><b>Gains don't transfer between tasks either.</b> On the free sphere, the hinge-tuned Allegro gains drop the
+            ball within 0.1–4.3&nbsp;s. Retuned on the free task (52 settings), OSC, the contact controller (with
+            \(W_F\) 100× its hinge value), FF+torque and FF+pos all hold it for 8&nbsp;s. Both too stiff and too soft fail:
+            exactly the planned torque with no position feedback drops it at 0.11&nbsp;s.</li>
         </ul>
       </div>
       <figure class="figure-block">
@@ -871,6 +900,285 @@
   </div>
 </section>
 
+
+<!-- ================================================================= UPDATE (post 12/03) -->
+<section class="section" id="update">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered">Why finger gaiting doesn't survive physics (December update)</h2>
+    <div class="content">
+      <p class="has-text-centered intro-note">
+        Follow-up work after 2026-12-03: the Allegro hand on a free 6-DOF sphere (1&nbsp;kg, radius 40&nbsp;mm, μ&nbsp;=&nbsp;1,
+        0.29&nbsp;rad/s) and a new rod experiment (10). Source: <code>experiments/05_planning_execution_gap/FINDINGS_2026-12-03.md</code>
+        and <code>experiments/10_rod_rotation/TAKEAWAYS.md</code> in the code repository. Every number is from a single run.
+        The Drake pipeline is deterministic, and reruns match exactly.
+      </p>
+      <div class="notification is-info is-light">
+        <b>A stricter definition of a re-grasp.</b> Earlier sections count a re-grasp whenever a fingertip's gap goes above
+        3&nbsp;mm. Here a <b>real release</b> requires gap&nbsp;&gt;&nbsp;3&nbsp;mm <em>and</em> force&nbsp;&lt;&nbsp;0.5&nbsp;N,
+        both for at least 0.1&nbsp;s (planned force in the quasi-dynamic plants, measured force in Drake). Under this
+        definition, most of the "re-grasps" reported above for the free sphere are not releases.
+      </div>
+
+      <h3 class="title is-4">1. The free-sphere "gait" was force at a distance</h3>
+      <ul>
+        <li><b>The planner never asks for a release on the free sphere at κ&nbsp;=&nbsp;100, even in its own model.</b> Every
+          finger's planned force stays at 4.8–9.5&nbsp;N or more at all times.</li>
+        <li>During the planned 3–7&nbsp;mm lift-offs the fingers still push with a median of 6–20&nbsp;N, and 92–97&nbsp;% of that
+          force comes from the fingertip links themselves.</li>
+        <li>So a controller that delivers the planned force must keep the finger touching, and real physics shows no gait.
+          The ball turns by the fingertips rolling and sliding on it (about 10&nbsp;mm/s of slip).</li>
+      </ul>
+
+      <h3 class="title is-4">2. Why the ball first dropped: gains, not the plan</h3>
+      <ul>
+        <li><b>Default gains, slip at 0.26&nbsp;s.</b> At 0.2&nbsp;s the plan releases finger 1 and expects finger 2, 12–15&nbsp;mm
+          away, to carry 19–30&nbsp;N. Quasi-dynamics has no inertia, so in the plan (and in an exact CQDC replay) finger 2 closes
+          that gap within one step. In Drake it delivers 0&nbsp;N and the ball drops.</li>
+        <li><b>Hinge-tuned gains:</b> held 0.11&nbsp;s (PD, FF+torque, FF+pos), 1.66&nbsp;s (contact), 4.33&nbsp;s (OSC). All of them track
+          the planned <em>joints</em> to within 0.1–1.1°. The failure is force delivery: the contact controller over-squeezes by
+          about 50&nbsp;%, OSC under-delivers by about 20&nbsp;%, and the joint targets stop 1–3&nbsp;mm short of the ball.</li>
+        <li><b>A gain sweep fixes it.</b> OSC at ω&nbsp;=&nbsp;100, the contact controller at \(W_F\)&nbsp;=&nbsp;0.1 and FF+torque at
+          \(K_p\)&nbsp;×0.1–0.25 hold for 8&nbsp;s. The working window is soft: exact planned torque with no position feedback drops
+          the ball at 0.11&nbsp;s, and stiff tracking follows the plan's positions instead of its forces.</li>
+      </ul>
+      <figure class="figure-block">
+        <img src="./static/images/update/slip_forces.png" alt="Planned vs measured contact forces before the slip">
+        <figcaption>Contact controller, default gains: planned (solid), exact-CQDC replay (dashed) and measured Drake (black) normal and friction force per finger. Finger 2 is planned to carry 19–30&nbsp;N from 0.1&nbsp;s but measures 0&nbsp;N until a spike at 0.32&nbsp;s; the ball slips at 0.26&nbsp;s (red line).</figcaption>
+      </figure>
+      <figure class="figure-block">
+        <img src="./static/images/update/sweep_ball.png" alt="Hold time vs torque error over a gain sweep">
+        <figcaption>Gain sweep on the free sphere: hold time against applied-vs-planned torque error. The 8&nbsp;s holds (stars) sit at 10–25&nbsp;% error; both exact feed-forward (osc pure FF, 1&nbsp;%) and stiff settings drop the ball.</figcaption>
+      </figure>
+      <div class="columns is-multiline"><div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/06/allegro_free_physics_contact_no_finger_gaiting.jpg">
+    <source src="./static/videos/06/allegro_free_physics_contact_no_finger_gaiting.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>Contact controller, free-tuned gains, κ = 100</b>: held 8 s, rotation 99%, max drift 3 mm; <b>no releases</b></p>
+  </figcaption>
+</figure></div><div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/06/allegro_free_physics_osc_no_finger_gaiting.jpg">
+    <source src="./static/videos/06/allegro_free_physics_osc_no_finger_gaiting.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>OSC, free-tuned gains, κ = 100</b>: held 8 s, rotation 99%, max drift 3 mm; <b>no releases</b></p>
+  </figcaption>
+</figure></div></div>
+
+      <h3 class="title is-4">3. A stronger homing cost doesn't create releases</h3>
+      <p>Experiment 01 showed that the homing weight \(W_r\) drives gaiting on the hinge. On the free sphere we swept it
+        from 0.1 to 30 (300× the default):</p>
+      <div class="table-container">
+      <table class="table is-narrow is-striped is-fullwidth">
+        <thead><tr><th>\(W_r\)</th><th>Real releases (plan)</th><th>Gap-only lift-offs / finger</th><th>Median planned F at gap &gt; 3&nbsp;mm</th><th>contact</th><th>OSC</th><th>FF+torque</th></tr></thead>
+        <tbody>
+          <tr><td>0.1</td><td>0</td><td>5.5</td><td>12&nbsp;N</td><td>held 8&nbsp;s</td><td>held 8&nbsp;s</td><td>held 8&nbsp;s</td></tr>
+          <tr><td>0.3</td><td>0</td><td>6.3</td><td>13&nbsp;N</td><td>held 8&nbsp;s</td><td>held 8&nbsp;s</td><td>4.7&nbsp;s</td></tr>
+          <tr><td>1</td><td>0</td><td>7</td><td>20&nbsp;N</td><td>held 8&nbsp;s</td><td>3.4&nbsp;s</td><td>0.3&nbsp;s</td></tr>
+          <tr><td>3</td><td>0</td><td>8.3</td><td>23&nbsp;N</td><td>0.44&nbsp;s</td><td>0.37&nbsp;s</td><td>0.24&nbsp;s</td></tr>
+          <tr><td>10</td><td>0</td><td>11</td><td>29&nbsp;N</td><td>0.53&nbsp;s</td><td>0.26&nbsp;s</td><td>0.14&nbsp;s</td></tr>
+          <tr><td>30</td><td>0</td><td>10.3</td><td>37&nbsp;N</td><td>0.22&nbsp;s</td><td>0.13&nbsp;s</td><td>0.12&nbsp;s</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>Stronger homing opens larger gaps (up to 16&nbsp;mm), but the planner then pushes <em>harder</em> from a distance:
+        at \(W_r\)&nbsp;=&nbsp;10, finger 1 is planned to push 52&nbsp;N at about 9&nbsp;mm. In physics that force can't exist, so the
+        ball drops sooner. The hold times use the gains tuned at \(W_r\)&nbsp;=&nbsp;0.1.</p>
+      <figure class="figure-block">
+        <img src="./static/images/update/homing_gait.png" alt="Releases, planned force and hold time vs homing weight">
+        <figcaption>Free Allegro sphere vs homing weight. Left: gap-only lift-offs rise, real releases stay at zero in the plan and in all three controllers. Middle: the force the plan applies across a &gt; 3&nbsp;mm gap triples. Right: hold time in Drake.</figcaption>
+      </figure>
+      <!--WR30-->
+
+      <h3 class="title is-4">4. Less smoothing does create releases, and the ball drops at the handoffs</h3>
+      <div class="table-container">
+      <table class="table is-narrow is-striped is-fullwidth">
+        <thead><tr><th>κ</th><th>Real releases in the plan (f1–f4)</th><th>Lowest planned force</th><th>Rotation (plan)</th></tr></thead>
+        <tbody>
+          <tr><td>100</td><td>0 / 0 / 0 / 0</td><td>4.8&nbsp;N</td><td>100&nbsp;%</td></tr>
+          <tr><td>300</td><td>0 / 0 / 0 / 0</td><td>2.3&nbsp;N</td><td>100&nbsp;%</td></tr>
+          <tr><td>1000</td><td>0 / 0 / 0 / 0</td><td>0.7&nbsp;N</td><td>100&nbsp;%</td></tr>
+          <tr><td>3000</td><td>0 / 0 / 0 / 1</td><td>0.2&nbsp;N</td><td>100&nbsp;%</td></tr>
+          <tr><td>10000</td><td>0 / 2 / 0 / 1</td><td>0.1&nbsp;N</td><td>100&nbsp;%</td></tr>
+          <tr><td>30000</td><td>0 / 2 / 0 / 1</td><td>0.0&nbsp;N</td><td>100&nbsp;%</td></tr>
+          <tr><td>100000</td><td colspan="3">planner crashes (qsim: "Back stepping line search exceeded iteration limit")</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <ul>
+        <li>From κ&nbsp;=&nbsp;3000 the plan really releases fingers, without losing rotation, but only 1–3 times in 8&nbsp;s.</li>
+        <li>With gains retuned at each κ, Drake holds the ball for 8&nbsp;s with at most one release, or gaits and drops it.
+          The best gait (contact controller, κ&nbsp;=&nbsp;10000) releases all four fingers in turn and drops the ball at 3.42&nbsp;s.</li>
+      </ul>
+      <figure class="figure-block">
+        <img src="./static/images/update/kappa_gait.png" alt="Releases, planned force and hold time vs kappa">
+        <figcaption>Free Allegro sphere vs κ. Middle: the lowest planned force falls below the 0.5&nbsp;N release threshold only from κ&nbsp;≈&nbsp;3000. Left: real releases appear in the plan and in Drake there. Right: hold time with the κ&nbsp;=&nbsp;100 gains.</figcaption>
+      </figure>
+      <div class="columns is-multiline"><div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/06/allegro_free_physics_contact_kappa10000.jpg">
+    <source src="./static/videos/06/allegro_free_physics_contact_kappa10000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>Contact controller, κ = 10000 (gains retuned)</b>: <b>dropped</b> at 3.42 s; 5 releases, all four fingers in turn (best gait to watch), 20 planner failures</p>
+  </figcaption>
+</figure></div><div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/06/allegro_free_physics_osc_kappa10000.jpg">
+    <source src="./static/videos/06/allegro_free_physics_osc_kappa10000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>OSC, κ = 10000 (gains retuned)</b>: held 8 s, rotation 99%, drift 5 mm; 1 release (f3 at 4.9 s)</p>
+  </figcaption>
+</figure></div><div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/06/allegro_free_physics_ff_torque_kappa3000.jpg">
+    <source src="./static/videos/06/allegro_free_physics_ff_torque_kappa3000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>FF+torque, κ = 3000 (gains retuned)</b>: <b>dropped</b> at 7.12 s; 3 releases (f3 3.2 s, f2 3.5 s, f4 6.9 s)</p>
+  </figcaption>
+</figure></div><div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/06/allegro_free_physics_osc_kappa3000_gait.jpg">
+    <source src="./static/videos/06/allegro_free_physics_osc_kappa3000_gait.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>OSC ω = 100, κ = 3000</b>: <b>dropped</b> at 6.21 s; 3 releases (f2 0.6 s, f3 2.2 s, f3 3.6 s)</p>
+  </figcaption>
+</figure></div></div>
+
+      <h3 class="title is-4">5. Lighter ball, faster reference, retuned gains (κ × mass × speed)</h3>
+      <p>Two properties of the task might work against gaiting: the ball is heavy (1&nbsp;kg; three fingers carry about
+        10&nbsp;N during a handoff), and 0.29&nbsp;rad/s (133° in 8&nbsp;s) can be reached by rolling alone. We swept
+        κ ∈ {3000, 10000} × mass ∈ {1.0, 0.3, 0.1}&nbsp;kg × ω ∈ {0.29, 0.79}&nbsp;rad/s, then retuned the gains for every
+        setting (390 more Drake runs).</p>
+      <ul>
+        <li><b>Faster and lighter makes the plan gait:</b> at 0.1&nbsp;kg and 0.79&nbsp;rad/s all four fingers release, 10–14 times
+          in 8&nbsp;s. But those plans let the ball wander 43–88&nbsp;mm even in the planner's own model, and the planner crashed in
+          3 of the 6 settings at 0.79&nbsp;rad/s.</li>
+        <li><b>Those are exactly the settings Drake can't hold.</b> None of the 234 runs at 0.79&nbsp;rad/s holds the ball for
+          8&nbsp;s, with any gains. At 0.29&nbsp;rad/s, retuned gains do hold a 0.3 or 0.1&nbsp;kg ball (5 of 8 controller × setting
+          cells, against 0 of 8 before retuning).</li>
+        <li><b>Holding and gaiting still trade off.</b> Of the 7 whole-run holds, only one gaits (κ&nbsp;=&nbsp;3000, 0.3&nbsp;kg,
+          contact controller: finger 3 off for 0.3–1.1&nbsp;s). No run combines repeated releases with a full hold.</li>
+        <li><b>Handoffs are where it fails.</b> Of the 13 selected runs that release and then drop, 9 drop 0.12–0.22&nbsp;s
+          after a release starts. The other four have planner failures.</li>
+        <li><b>Some Drake releases aren't in the plan</b>, and the settings where the plan gaits most give 0–2 releases in Drake.
+          The planning-model gait doesn't transfer.</li>
+      </ul>
+      <figure class="figure-block">
+        <img src="./static/images/update/gait_sweep.png" alt="Releases and hold time vs object mass, kappa and speed">
+        <figcaption>κ × mass × speed with the 1&nbsp;kg / 0.29&nbsp;rad/s gains (before per-setting retuning). Top κ&nbsp;=&nbsp;3000, bottom κ&nbsp;=&nbsp;10000; dashed: 0.79&nbsp;rad/s. The plan (black) releases more at a light ball and a fast reference, while Drake's hold time (right) collapses there.</figcaption>
+      </figure>
+      <div class="columns is-multiline"><div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/gait/allegro_free_k3000_m0.3_w0.29_contact_retuned.jpg">
+    <source src="./static/videos/gait/allegro_free_k3000_m0.3_w0.29_contact_retuned.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ 3000, 0.3 kg, 0.29 rad/s, contact (retuned)</b>: <b>held 8 s</b>; f3 off 0.3–1.1 s (also in the plan): the one survived handoff</p>
+  </figcaption>
+</figure></div><div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/gait/allegro_free_k3000_m0.1_w0.29_contact_retuned.jpg">
+    <source src="./static/videos/gait/allegro_free_k3000_m0.1_w0.29_contact_retuned.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ 3000, 0.1 kg, 0.29 rad/s, contact (retuned)</b>: <b>dropped</b> at 2.77 s; f2, f3, f1 (the plans release them too)</p>
+  </figcaption>
+</figure></div></div>
+
+      <h3 class="title is-4">6. Experiment 10: a rod, where a finger that stays put loses contact</h3>
+      <p>A horizontal 140&nbsp;mm rod spun about the vertical axis sweeps its ends away from the fingers, so turning it far
+        <em>requires</em> releases. A vertical 100&nbsp;mm rod pinched by four fingertips is close to the sphere task.
+        Drake has no AutoDiff sphere–cylinder distance, so the planner's rod is a row of 20&nbsp;mm spheres 5&nbsp;mm apart
+        (0.16&nbsp;mm ridges); Drake physics uses the true cylinder. Physics gains are <em>not</em> tuned for the rod.</p>
+      <div class="table-container">
+      <table class="table is-narrow is-striped is-fullwidth">
+        <thead><tr><th>System</th><th>Rod</th><th>Planning model</th><th>Exact plant</th><th>Physics, contact</th><th>Physics, OSC</th></tr></thead>
+        <tbody>
+          <tr><td>hinge</td><td>horizontal</td><td>100&nbsp;%, 3 releases, 69&nbsp;% far torque</td><td><b>100&nbsp;%, 16 releases</b> (all 4 fingers)</td><td>45&nbsp;%, 11 planner failures</td><td>29&nbsp;%, 6 failures</td></tr>
+          <tr><td>hinge</td><td>vertical</td><td>55&nbsp;% (stalls)</td><td><b>100&nbsp;%, 14 releases</b></td><td>59&nbsp;%, 53 failures</td><td>97&nbsp;%, 28 failures</td></tr>
+          <tr><td>free</td><td>horizontal</td><td>lost at 5.6&nbsp;s</td><td>planner can't start (infeasible)</td><td>lost 1.04&nbsp;s</td><td>lost 0.27&nbsp;s</td></tr>
+          <tr><td>free</td><td>vertical</td><td>held 8&nbsp;s, 0 releases</td><td><b>held 8&nbsp;s, 17 releases</b></td><td>lost 0.60&nbsp;s</td><td>lost 0.50&nbsp;s</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <ul>
+        <li><b>Without smoothing, the plant gaits for real.</b> In the exact plant every finger releases and re-grasps while the
+          rod tracks the full 362°. The same task in the planning model needs only 3 releases, because 69&nbsp;% of its torque comes
+          from fingers more than 3&nbsp;mm away. Closed-loop replanning turns force-at-a-distance plans into touch–push–release
+          cycles, as in experiment 01.</li>
+        <li><b>But the exact plant has no inertia and no actuator limits:</b> it reaches about 400&nbsp;N on one finger for a
+          0.1&nbsp;kg rod. In Drake, with untuned gains, the free rod is lost within about 1&nbsp;s by every controller.</li>
+      </ul>
+      <div class="columns is-multiline"><div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/10/allegro_rod_rotz_horizontal_exact.jpg">
+    <source src="./static/videos/10/allegro_rod_rotz_horizontal_exact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-exact">exact CQDC</span><span class="tag is-light">horizontal rod, hinge</span></div>
+    <p><b>Horizontal rod, hinge, exact plant</b>: rotation 100% (mean error 1.3°); <b>16 real releases, all four fingers</b></p>
+  </figcaption>
+</figure></div><div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/10/allegro_rod_free_vertical_exact.jpg">
+    <source src="./static/videos/10/allegro_rod_free_vertical_exact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-exact">exact CQDC</span><span class="tag is-light">vertical rod, free</span></div>
+    <p><b>Vertical rod, free, exact plant</b>: <b>held 8 s</b>, rotation 104%, drift 12 mm; <b>17 real releases</b></p>
+  </figcaption>
+</figure></div><div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/10/allegro_rod_rotz_horizontal_model.jpg">
+    <source src="./static/videos/10/allegro_rod_rotz_horizontal_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">horizontal rod, hinge</span></div>
+    <p><b>Horizontal rod, hinge, planning model</b>: rotation 100%; 3 real releases; 69% of torque from fingers > 3 mm away</p>
+  </figcaption>
+</figure></div><div class="column is-half"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/10/allegro_rod_free_vertical_contact.jpg">
+    <source src="./static/videos/10/allegro_rod_free_vertical_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">vertical rod, free</span></div>
+    <p><b>Vertical rod, free, physics, contact controller</b>: <b>lost</b> at 0.60 s; no releases (untuned gains)</p>
+  </figcaption>
+</figure></div></div>
+
+      <h3 class="title is-4">Why it isn't working</h3>
+      <ol>
+        <li><b>Smoothing makes releasing unnecessary.</b> At κ&nbsp;=&nbsp;100 a finger 3–7&nbsp;mm away can still push 6–20&nbsp;N, so the
+          optimum never sets a finger's force to zero. A real finger has to touch to push, so a controller that delivers the
+          planned force keeps every finger on, and the object turns by rolling and sliding instead of gaiting.</li>
+        <li><b>The cost can't fix it.</b> A stronger homing cost lifts the fingers further but makes the plan push harder from a
+          distance (52&nbsp;N at 9&nbsp;mm), forces that physics can't deliver, so the ball drops sooner.</li>
+        <li><b>Real releases need a model the planner doesn't have.</b> Less smoothing (κ&nbsp;≥&nbsp;3000) produces true releases,
+          but the quasi-dynamic plan has no inertia: it assumes the remaining fingers re-establish their load within one
+          0.1&nbsp;s step (in the first slip, a finger 12–15&nbsp;mm away was expected to carry 19–30&nbsp;N), and its exact replay
+          predicts forces 20–70&nbsp;N above what Drake produces. In Drake the ball falls 0.1–0.2&nbsp;s into the handoff. Why the
+          remaining fingers can't carry it is still open: in one analysed slip, the finger that lost contact was at the friction
+          limit (cone use 1.03–1.10), but we haven't checked this across handoffs.</li>
+        <li><b>The plan gaits only where physics can't follow.</b> Releases become frequent only for a light ball at a fast
+          reference, where the plan already lets the object drift 43–88&nbsp;mm and the planner itself crashes. At the speed the
+          hand can hold, the task needs no gait.</li>
+        <li><b>The low-level controller is a narrow window.</b> Gains don't transfer between hands, tasks, κ or object mass.
+          Exact feed-forward drops the ball and stiff tracking follows the plan's positions, which stop 1–3&nbsp;mm short of
+          the object.</li>
+        <li><b>Where nothing can fall, gaiting is real.</b> On a hinge, without smoothing, the exact plant releases every finger
+          (14–17 releases on the rod). The open problem is not discovering a gait. It is <em>holding</em> an unconstrained
+          object while a finger is off it.</li>
+      </ol>
+      <p><b>Caveats.</b> All results are single runs. The gain grids were built for κ&nbsp;=&nbsp;100 and some optima sit on the edge
+        of the grid. The rod's physics gains are untuned. Everything is simulated, and the plant shares the planner's
+        geometry.</p>
+    </div>
+  </div>
+</section>
+
 <!-- ================================================================= LESSONS -->
 <section class="section" id="lessons">
   <div class="container is-max-desktop">
@@ -887,6 +1195,9 @@
           robust to κ, horizon and initialization. <b>The cost function shapes it</b>: no homing cost, no re-grasps.</li>
         <li><b>What transfers to physics is the planned force profile plus a low-level loop that tracks it</b>, not the smoothed
           kinematics.</li>
+        <li><b>On a free object, smoothing removes the reason to let go.</b> The planner holds every finger's force above zero,
+          so physics shows rolling and sliding, not gaiting. Real releases need less smoothing, and then the quasi-dynamic plan
+          doesn't model the handoff that physics fails at (<a href="#update">details</a>).</li>
       </ul>
 
       <h3 class="title is-4">About doing this kind of study</h3>
@@ -911,6 +1222,10 @@
           have helped.</li>
         <li><b>Read the paper's equations against each other.</b> Its discrete model (17) omits the feedforward that its control law
           (19) applies.</li>
+        <li><b>Define events by force as well as geometry.</b> Counting a re-grasp whenever a fingertip's gap exceeds 3&nbsp;mm
+          reported 4–7 re-grasps per finger on the free sphere. Requiring the force to drop as well gave zero.</li>
+        <li><b>Retune before blaming the method.</b> The first free-sphere drops looked like a planner failure. They were mostly
+          gains tuned on another task: retuned, four controllers hold the ball for 8&nbsp;s.</li>
       </ol>
 
       <h3 class="title is-4">What we'd do next</h3>
@@ -919,16 +1234,21 @@
           which is what it's good at.</li>
         <li><b>Plan with gravity and inertia</b>, so re-grasps keep the free sphere held instead of relying on smoothed contact to
           support it.</li>
-        <li><b>Penalize force at a distance</b>, so plans push only in real contact, and planned motion, not just planned force,
-          transfers to physics.</li>
+        <li><b>Penalize force at a distance</b> (e.g. planned force at gaps above about 2&nbsp;mm), so plans push only in real
+          contact and must actually release; or impose a release schedule.</li>
+        <li><b>Make handoffs survivable</b>: a separate gain set, or stiffer force tracking on the fingers that stay loaded during
+          a release; and check whether they are already at the friction limit when it starts.</li>
+        <li><b>Tune the rod's physics gains</b> and find why the planner fails on the free horizontal rod and at 0.79&nbsp;rad/s on the
+          free sphere.</li>
         <li><b>Warm starts that bring fingers within 25&nbsp;mm of new contacts</b> (random starts already rescued runs just past the
           cutoff).</li>
       </ul>
 
       <h3 class="title is-4">Limitations</h3>
       <ul>
-        <li>Experiments 01–04 and 07 use the quasi-dynamic model (smoothed or exact). Only 05, 06 and 08 use second-order physics,
-          and only on the hinge. Free-object physics exists only as single video runs.</li>
+        <li>Experiments 01–04 and 07 use the quasi-dynamic model (smoothed or exact). 05, 06, 08 and 10 use second-order physics.
+          The free-sphere study covers the Allegro only, with one run per setting (the pipeline is deterministic, but we haven't
+          tested noise or seeds).</li>
         <li>The Allegro is covered by the gain tuning and single video runs, not full sweeps. Its grasp IK can't open the fingers
           30&nbsp;mm, and its pedestal start is infeasible.</li>
         <li>The physics plant shares the planner's geometry. It is a simulator, not hardware.</li>
@@ -942,7 +1262,8 @@
   <div class="container">
     <h2 class="title is-3 has-text-centered">All videos</h2>
     <p class="has-text-centered intro-note">
-      Every rendered run, both hands, on the hinge and on the free sphere, grouped by experiment. Click a group to open it.
+      Every rendered run, both hands, on the hinge and on the free sphere, grouped by experiment, plus the December
+      follow-ups (Allegro only). Click a group to open it.
       Allegro physics runs use the gains tuned for that hand. In free-sphere physics runs, rotation percentages after a drop are
       meaningless, so the captions give the drop time instead.
     </p>
@@ -1011,6 +1332,118 @@
   <figcaption>
     <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-model">planning model</span><span class="tag is-light">free sphere</span></div>
     <p><b>No homing cost (W_r = 0)</b>: held (drift 0 mm), rotation 100%, min re-grasps 0, far torque 23%, solve 529 ms</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_pd_no_finger_gaiting.jpg">
+    <source src="./static/videos/06/allegro_free_physics_pd_no_finger_gaiting.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>PD on planned joints, κ = 100</b>: <b>dropped</b> at 0.12 s; no releases</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_ff_torque_no_finger_gaiting.jpg">
+    <source src="./static/videos/06/allegro_free_physics_ff_torque_no_finger_gaiting.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>FF+torque, free-tuned gains, κ = 100</b>: held 8 s, rotation 100%, max drift 3 mm; <b>no releases</b> (rolling and sliding)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_ff_pos_no_finger_gaiting.jpg">
+    <source src="./static/videos/06/allegro_free_physics_ff_pos_no_finger_gaiting.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>FF+pos, free-tuned gains, κ = 100</b>: held 8 s, rotation 101%, max drift 4 mm; <b>no releases</b></p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_contact_no_finger_gaiting.jpg">
+    <source src="./static/videos/06/allegro_free_physics_contact_no_finger_gaiting.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>Contact controller, free-tuned gains, κ = 100</b>: held 8 s, rotation 99%, max drift 3 mm; <b>no releases</b></p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_osc_no_finger_gaiting.jpg">
+    <source src="./static/videos/06/allegro_free_physics_osc_no_finger_gaiting.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>OSC, free-tuned gains, κ = 100</b>: held 8 s, rotation 99%, max drift 3 mm; <b>no releases</b></p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_contact_kappa3000.jpg">
+    <source src="./static/videos/06/allegro_free_physics_contact_kappa3000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>Contact controller, κ = 3000 (gains retuned)</b>: held 8 s, rotation 102%, drift 2 mm; 1 release (f3 at 7.9 s)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_osc_kappa3000.jpg">
+    <source src="./static/videos/06/allegro_free_physics_osc_kappa3000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>OSC, κ = 3000 (gains retuned)</b>: held 8 s, rotation 101%, drift 5 mm; no releases</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_ff_torque_kappa3000.jpg">
+    <source src="./static/videos/06/allegro_free_physics_ff_torque_kappa3000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>FF+torque, κ = 3000 (gains retuned)</b>: <b>dropped</b> at 7.12 s; 3 releases (f3 3.2 s, f2 3.5 s, f4 6.9 s)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_osc_kappa3000_gait.jpg">
+    <source src="./static/videos/06/allegro_free_physics_osc_kappa3000_gait.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>OSC ω = 100, κ = 3000</b>: <b>dropped</b> at 6.21 s; 3 releases (f2 0.6 s, f3 2.2 s, f3 3.6 s)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_ff_pos_kappa3000.jpg">
+    <source src="./static/videos/06/allegro_free_physics_ff_pos_kappa3000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>FF+pos, κ = 3000 (gains retuned)</b>: <b>dropped</b> at 0.32 s</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_osc_kappa10000.jpg">
+    <source src="./static/videos/06/allegro_free_physics_osc_kappa10000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>OSC, κ = 10000 (gains retuned)</b>: held 8 s, rotation 99%, drift 5 mm; 1 release (f3 at 4.9 s)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_contact_kappa10000.jpg">
+    <source src="./static/videos/06/allegro_free_physics_contact_kappa10000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>Contact controller, κ = 10000 (gains retuned)</b>: <b>dropped</b> at 3.42 s; 5 releases, all four fingers in turn (best gait to watch), 20 planner failures</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_ff_torque_kappa10000.jpg">
+    <source src="./static/videos/06/allegro_free_physics_ff_torque_kappa10000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>FF+torque, κ = 10000 (gains retuned)</b>: <b>dropped</b> at 0.75 s; no releases</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_ff_pos_kappa10000.jpg">
+    <source src="./static/videos/06/allegro_free_physics_ff_pos_kappa10000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere, 1 kg</span></div>
+    <p><b>FF+pos, κ = 10000 (gains retuned)</b>: <b>dropped</b> at 0.17 s; 78 planner failures</p>
   </figcaption>
 </figure></div></div>
 </details>
@@ -1271,7 +1704,7 @@
 </figure></div></div>
 </details>
 <details class="gallery-group">
-  <summary><span class="exp-num">06</span> Low-level controllers <span class="count">12 videos</span></summary>
+  <summary><span class="exp-num">06</span> Low-level controllers <span class="count">23 videos</span></summary>
   <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
   <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_physics_contact_wf1.jpg">
     <source src="./static/videos/06/allegro_physics_contact_wf1.mp4" type="video/mp4">
@@ -1319,30 +1752,6 @@
   <figcaption>
     <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">hinge</span></div>
     <p><b>Operational-space control (OSC)</b>: rotation 100%, slip 5.1 mm/s, planner failures 0/80</p>
-  </figcaption>
-</figure></div><div class="column is-one-third"><figure class="vid-card">
-  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_contact_wf1.jpg">
-    <source src="./static/videos/06/allegro_free_physics_contact_wf1.mp4" type="video/mp4">
-  </video>
-  <figcaption>
-    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
-    <p><b>Contact controller, over-weighted force (W_F = 1)</b>: (<b>tuned gains</b>) <b>dropped</b> at ≈ 1.3 s; slip 16.4 mm/s, planner failures 0/80 [untuned: dropped]</p>
-  </figcaption>
-</figure></div><div class="column is-one-third"><figure class="vid-card">
-  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_ff_pos.jpg">
-    <source src="./static/videos/06/allegro_free_physics_ff_pos.mp4" type="video/mp4">
-  </video>
-  <figcaption>
-    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
-    <p><b>FF+pos (force as joint offset)</b>: (<b>tuned gains</b>) <b>dropped</b> at ≈ 0.2 s; slip 15.8 mm/s, planner failures 0/80 [untuned: dropped]</p>
-  </figcaption>
-</figure></div><div class="column is-one-third"><figure class="vid-card">
-  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/allegro_free_physics_osc.jpg">
-    <source src="./static/videos/06/allegro_free_physics_osc.mp4" type="video/mp4">
-  </video>
-  <figcaption>
-    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
-    <p><b>Operational-space control (OSC)</b>: (<b>tuned gains</b>) <b>dropped</b> at ≈ 5.0 s; slip 15.9 mm/s, planner failures 0/80 [untuned: dropped]</p>
   </figcaption>
 </figure></div><div class="column is-one-third"><figure class="vid-card">
   <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/dg3fm_free_physics_contact_wf1.jpg">
@@ -1638,6 +2047,174 @@
   </figcaption>
 </figure></div></div>
 </details>
+<details class="gallery-group">
+  <summary><span class="exp-num">05+</span> Free-sphere gait sweep (κ × mass × speed) <span class="count">5 videos</span></summary>
+  <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/gait/allegro_free_k3000_m0.3_w0.29_contact_retuned.jpg">
+    <source src="./static/videos/gait/allegro_free_k3000_m0.3_w0.29_contact_retuned.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ 3000, 0.3 kg, 0.29 rad/s, contact (retuned)</b>: <b>held 8 s</b>; f3 off 0.3–1.1 s (also in the plan): the one survived handoff</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/gait/allegro_free_k10000_m0.3_w0.29_osc_retuned.jpg">
+    <source src="./static/videos/gait/allegro_free_k10000_m0.3_w0.29_osc_retuned.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ 10000, 0.3 kg, 0.29 rad/s, OSC (retuned)</b>: <b>dropped</b> at 5.93 s; f1, f3, then f1 at 5.3–5.9 s and the drop</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/gait/allegro_free_k3000_m0.1_w0.29_contact_retuned.jpg">
+    <source src="./static/videos/gait/allegro_free_k3000_m0.1_w0.29_contact_retuned.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ 3000, 0.1 kg, 0.29 rad/s, contact (retuned)</b>: <b>dropped</b> at 2.77 s; f2, f3, f1 (the plans release them too)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/gait/allegro_free_k3000_m0.1_w0.79_contact_retuned.jpg">
+    <source src="./static/videos/gait/allegro_free_k3000_m0.1_w0.79_contact_retuned.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ 3000, 0.1 kg, 0.79 rad/s, contact (retuned)</b>: <b>dropped</b> at 1.95 s; f4, f3, f3, none of them in the plan</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/gait/allegro_free_k10000_m1_w0.29_contact.jpg">
+    <source src="./static/videos/gait/allegro_free_k10000_m1_w0.29_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ 10000, 1 kg, 0.29 rad/s, contact</b>: <b>dropped</b> at 3.42 s; 5 releases, all four fingers in turn; 18 planner failures</p>
+  </figcaption>
+</figure></div></div>
+</details>
+<details class="gallery-group">
+  <summary><span class="exp-num">10</span> Rod rotation <span class="count">15 videos</span></summary>
+  <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_rotz_horizontal_model.jpg">
+    <source src="./static/videos/10/allegro_rod_rotz_horizontal_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">horizontal rod, hinge</span></div>
+    <p><b>Horizontal rod, hinge, planning model</b>: rotation 100%; 3 real releases; 69% of torque from fingers > 3 mm away</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_rotz_horizontal_exact.jpg">
+    <source src="./static/videos/10/allegro_rod_rotz_horizontal_exact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-exact">exact CQDC</span><span class="tag is-light">horizontal rod, hinge</span></div>
+    <p><b>Horizontal rod, hinge, exact plant</b>: rotation 100% (mean error 1.3°); <b>16 real releases, all four fingers</b></p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_rotz_horizontal_contact.jpg">
+    <source src="./static/videos/10/allegro_rod_rotz_horizontal_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">horizontal rod, hinge</span></div>
+    <p><b>Horizontal rod, hinge, physics, contact controller</b>: rotation 45%; 7 real releases; planner failures 11/80 (untuned gains)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_rotz_horizontal_osc.jpg">
+    <source src="./static/videos/10/allegro_rod_rotz_horizontal_osc.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">horizontal rod, hinge</span></div>
+    <p><b>Horizontal rod, hinge, physics, OSC</b>: rotation 29%; 2 real releases; planner failures 6/80 (untuned gains)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_rotz_vertical_model.jpg">
+    <source src="./static/videos/10/allegro_rod_rotz_vertical_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">vertical rod, hinge</span></div>
+    <p><b>Vertical rod, hinge, planning model</b>: rotation 55% (stalls); 3 real releases</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_rotz_vertical_exact.jpg">
+    <source src="./static/videos/10/allegro_rod_rotz_vertical_exact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-exact">exact CQDC</span><span class="tag is-light">vertical rod, hinge</span></div>
+    <p><b>Vertical rod, hinge, exact plant</b>: rotation 100%; <b>14 real releases</b></p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_rotz_vertical_contact.jpg">
+    <source src="./static/videos/10/allegro_rod_rotz_vertical_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">vertical rod, hinge</span></div>
+    <p><b>Vertical rod, hinge, physics, contact controller</b>: rotation 59%; 4 real releases; planner failures 53/80 (untuned gains)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_rotz_vertical_osc.jpg">
+    <source src="./static/videos/10/allegro_rod_rotz_vertical_osc.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">vertical rod, hinge</span></div>
+    <p><b>Vertical rod, hinge, physics, OSC</b>: rotation 97%; 3 real releases; planner failures 28/80 (untuned gains)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_free_horizontal_model.jpg">
+    <source src="./static/videos/10/allegro_rod_free_horizontal_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">horizontal rod, free</span></div>
+    <p><b>Horizontal rod, free, planning model</b>: <b>lost</b> at 5.6 s (drift 30 mm); 4 real releases before</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_free_horizontal_contact.jpg">
+    <source src="./static/videos/10/allegro_rod_free_horizontal_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">horizontal rod, free</span></div>
+    <p><b>Horizontal rod, free, physics, contact controller</b>: <b>lost</b> at 1.04 s; no releases (free-sphere gains, untuned for the rod)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_free_horizontal_osc.jpg">
+    <source src="./static/videos/10/allegro_rod_free_horizontal_osc.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">horizontal rod, free</span></div>
+    <p><b>Horizontal rod, free, physics, OSC</b>: <b>lost</b> at 0.27 s; no releases (untuned gains)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_free_vertical_model.jpg">
+    <source src="./static/videos/10/allegro_rod_free_vertical_model.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-model">planning model</span><span class="tag is-light">vertical rod, free</span></div>
+    <p><b>Vertical rod, free, planning model</b>: <b>held 8 s</b>, rotation 100%; <b>0 real releases</b> (planned force ≥ 4.4 N)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_free_vertical_exact.jpg">
+    <source src="./static/videos/10/allegro_rod_free_vertical_exact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-exact">exact CQDC</span><span class="tag is-light">vertical rod, free</span></div>
+    <p><b>Vertical rod, free, exact plant</b>: <b>held 8 s</b>, rotation 104%, drift 12 mm; <b>17 real releases</b></p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_free_vertical_contact.jpg">
+    <source src="./static/videos/10/allegro_rod_free_vertical_contact.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">vertical rod, free</span></div>
+    <p><b>Vertical rod, free, physics, contact controller</b>: <b>lost</b> at 0.60 s; no releases (untuned gains)</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/10/allegro_rod_free_vertical_osc.jpg">
+    <source src="./static/videos/10/allegro_rod_free_vertical_osc.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">vertical rod, free</span></div>
+    <p><b>Vertical rod, free, physics, OSC</b>: <b>lost</b> at 0.50 s; no releases (untuned gains)</p>
+  </figcaption>
+</figure></div></div>
+</details>
   </div>
 </section>
 
@@ -1650,10 +2227,14 @@
         manipulation: a long-horizon and robust approach. <em>IROS</em>, 2024.
         <a href="https://doi.org/10.1109/IROS58592.2024.10801751">doi:10.1109/IROS58592.2024.10801751</a></li>
       <li>T. Pang, H. J. T. Suh, L. Yang, R. Tedrake. Global planning for contact-rich manipulation via local smoothing of
-        quasi-dynamic contact models. <em>IEEE T-RO</em>, 2023.</li>
-      <li>Y. Tassa, N. Mansard, E. Todorov. Control-limited differential dynamic programming. <em>ICRA</em>, 2014.</li>
+        quasi-dynamic contact models. <em>IEEE T-RO</em>, 39(6):4691–4711, 2023.
+        <a href="https://doi.org/10.1109/TRO.2023.3300230">doi:10.1109/TRO.2023.3300230</a></li>
+      <li>Y. Tassa, N. Mansard, E. Todorov. Control-limited differential dynamic programming. <em>ICRA</em>, 2014, pp. 1168–1175.
+        <a href="https://doi.org/10.1109/ICRA.2014.6907001">doi:10.1109/ICRA.2014.6907001</a></li>
       <li>R. Tedrake and the Drake team. Drake: model-based design and verification for robotics.
         <a href="https://drake.mit.edu">drake.mit.edu</a>, 2019.</li>
+      <li>T. Pang. quasistatic_simulator (qsim), commit c917755.
+        <a href="https://github.com/pangtao22/quasistatic_simulator">github.com/pangtao22/quasistatic_simulator</a>, 2023.</li>
     </ol>
     <h2 class="title">BibTeX</h2>
     <pre><code>@misc{zhou2026cimpc,
