@@ -160,6 +160,8 @@
             handoffs. With retuned gains, every feed-forward controller holds the ball for 8&nbsp;s by rolling and sliding,
             with no gait. Even on the hinge, the planning-model gait has no real releases. Real gaits appear only when the
             plans are executed without smoothing, where nothing can fall (16 releases on a rod in the exact plant).
+            Rerunning experiments 01–04 on the free sphere in physics (693 runs) gives the same picture, and shows that
+            on a free object contact discovery is limited by gravity, not the detection tolerance.
             <a href="#update">Evidence and explanation.</a>
           </p>
         </div>
@@ -178,7 +180,8 @@
         <span class="finding-num">1</span>
         <p><b>Discovery reaches exactly as far as the 25&nbsp;mm detection cutoff, for every κ.</b>
           Success is 100&nbsp;% from 1 to 20&nbsp;mm and 0&nbsp;% from 25&nbsp;mm on, for κ = 30 to 1000. Raising the
-          tolerance to 50 or 100&nbsp;mm extends discovery to at least 40&nbsp;mm.</p>
+          tolerance to 50 or 100&nbsp;mm extends discovery to at least 40&nbsp;mm. <b>That is on the hinge.</b> On a free
+          sphere in physics, gravity limits it to 2–3&nbsp;mm: the ball falls before the hand can close.</p>
       </div></div>
       <div class="column is-half"><div class="finding">
         <span class="finding-num">2</span>
@@ -383,7 +386,8 @@
       Nine experiments, each one script with fixed seeds (experiment 10 and the free-sphere follow-ups are in
       <a href="#update">Why gaiting fails</a>). Videos play while they're on screen. Each shows an oblique
       and a top view (dots mark fingertips within 3&nbsp;mm of the object) and timelines of yaw, fingertip gaps and
-      force, drift or solve time. Tags give the hand, the plant and the object.
+      force, drift or solve time. Tags give the hand, the plant and the object. Experiments 01–04 ran on the hinge in the
+      planning model; each now ends with its rerun on the free sphere in Drake physics (Allegro, December 2026).
     </p>
 
     <!-- 01 -->
@@ -456,6 +460,37 @@
     <p><b>Massive homing weight (W_r = 30, 300× baseline)</b>: rotation 98%, min re-grasps (gap only) 2, far torque 33%; <b>0 real releases</b>: every finger keeps ≥ 2.0&nbsp;N (median 6.1&nbsp;N across gaps of up to 18&nbsp;mm)</p>
   </figcaption>
 </figure></div></div>
+      <div class="physics-rerun">
+      <h4 class="title is-5">In Drake physics, free sphere (Allegro, 3 controllers)</h4>
+      <div class="content">
+        <p>Every closed-loop condition rerun on the free 1&nbsp;kg sphere (gravity, no hinge), free-sphere defaults (ω<sub>ref</sub>&nbsp;=&nbsp;0.29&nbsp;rad/s, u<sub>max</sub>&nbsp;=&nbsp;0.2, κ&nbsp;=&nbsp;100, N&nbsp;=&nbsp;10, \(W_r\)&nbsp;=&nbsp;0.1), gains tuned once at the baseline. Selected conditions (31 in total). Each cell links to its video; "rel." = real releases. All conditions:
+          <a href="#gallery">gallery</a>, combined results: <a href="#free-physics">section&nbsp;7</a>.</p>
+        <div class="table-container"><table class="table is-narrow is-striped is-fullwidth"><thead><tr><th>Condition</th><th>Contact ctrl.</th><th>OSC</th><th>FF+pos</th></tr></thead><tbody><tr><td>Baseline</td><td><a href="./static/videos/fp/01/allegro_contact_baseline.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/01/allegro_osc_baseline.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/01/allegro_ff_pos_baseline.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td></tr><tr><td>\(W_r\) = 0</td><td><a href="./static/videos/fp/01/allegro_contact_w_posture0.mp4" target="_blank">drop 6.91&nbsp;s, 1 rel.</a></td><td><a href="./static/videos/fp/01/allegro_osc_w_posture0.mp4" target="_blank">drop 6.81&nbsp;s, 1 rel.</a></td><td><a href="./static/videos/fp/01/allegro_ff_pos_w_posture0.mp4" target="_blank">drop 6.89&nbsp;s, 1 rel.</a></td></tr><tr><td>\(W_r\) = 0.3</td><td><a href="./static/videos/fp/01/allegro_contact_w_posture0.3.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/01/allegro_osc_w_posture0.3.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/01/allegro_ff_pos_w_posture0.3.mp4" target="_blank">drop 4.72&nbsp;s</a></td></tr><tr><td>\(W_r\) = 1</td><td><a href="./static/videos/fp/01/allegro_contact_w_posture1.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/01/allegro_osc_w_posture1.mp4" target="_blank">drop 3.43&nbsp;s</a></td><td><a href="./static/videos/fp/01/allegro_ff_pos_w_posture1.mp4" target="_blank">drop 0.32&nbsp;s</a></td></tr><tr><td>\(W_r\) = 3</td><td><a href="./static/videos/fp/01/allegro_contact_w_posture3.mp4" target="_blank">drop 0.44&nbsp;s</a></td><td><a href="./static/videos/fp/01/allegro_osc_w_posture3.mp4" target="_blank">drop 0.37&nbsp;s</a></td><td><a href="./static/videos/fp/01/allegro_ff_pos_w_posture3.mp4" target="_blank">drop 0.24&nbsp;s</a></td></tr><tr><td>κ = 10</td><td><a href="./static/videos/fp/01/allegro_contact_kappa10.mp4" target="_blank">drop 0.32&nbsp;s</a></td><td><a href="./static/videos/fp/01/allegro_osc_kappa10.mp4" target="_blank">drop 0.84&nbsp;s</a></td><td><a href="./static/videos/fp/01/allegro_ff_pos_kappa10.mp4" target="_blank">drop 0.75&nbsp;s</a></td></tr><tr><td>κ = 1000</td><td><a href="./static/videos/fp/01/allegro_contact_kappa1000.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/01/allegro_osc_kappa1000.mp4" target="_blank">drop 4.45&nbsp;s</a></td><td><a href="./static/videos/fp/01/allegro_ff_pos_kappa1000.mp4" target="_blank">drop 0.35&nbsp;s</a></td></tr><tr><td>κ = 3000</td><td><a href="./static/videos/fp/01/allegro_contact_kappa3000.mp4" target="_blank">drop 0.87&nbsp;s</a></td><td><a href="./static/videos/fp/01/allegro_osc_kappa3000.mp4" target="_blank">drop 6.21&nbsp;s, 3 rel.</a></td><td><a href="./static/videos/fp/01/allegro_ff_pos_kappa3000.mp4" target="_blank">drop 0.32&nbsp;s, 1 rel.</a></td></tr><tr><td>ω<sub>ref</sub> = 0.79 (hinge speed)</td><td><a href="./static/videos/fp/01/allegro_contact_omega_ref0.79.mp4" target="_blank">drop 2.12&nbsp;s, 1 rel.</a></td><td><a href="./static/videos/fp/01/allegro_osc_omega_ref0.79.mp4" target="_blank">drop 0.14&nbsp;s</a></td><td><a href="./static/videos/fp/01/allegro_ff_pos_omega_ref0.79.mp4" target="_blank">drop 0.84&nbsp;s</a></td></tr><tr><td>N = 1</td><td><a href="./static/videos/fp/01/allegro_contact_N1.mp4" target="_blank">drop 6.61&nbsp;s, 2 rel.</a></td><td><a href="./static/videos/fp/01/allegro_osc_N1.mp4" target="_blank">drop 5.63&nbsp;s, 1 rel.</a></td><td><a href="./static/videos/fp/01/allegro_ff_pos_N1.mp4" target="_blank">drop 7.08&nbsp;s, 3 rel.</a></td></tr><tr><td>Relaxed joint limits, \(W_r\) = 0</td><td><a href="./static/videos/fp/01/allegro_contact_joint_limits_relaxed_w_posture0.mp4" target="_blank"><b>held 8&nbsp;s</b>, 1 rel.</a></td><td><a href="./static/videos/fp/01/allegro_osc_joint_limits_relaxed_w_posture0.mp4" target="_blank">drop 5.84&nbsp;s</a></td><td><a href="./static/videos/fp/01/allegro_ff_pos_joint_limits_relaxed_w_posture0.mp4" target="_blank"><b>held 8&nbsp;s</b>, 1 rel.</a></td></tr></tbody></table></div>
+        <ul>
+          <li><b>No gait.</b> 14 of 93 runs have a real release, only 2 of the 46 whole-run holds do (relaxed limits with \(W_r\)&nbsp;=&nbsp;0). The baseline holds with all three controllers by rolling and sliding.</li>
+          <li><b>Homing still matters, but for travel, not gaiting.</b> Without it the ball drops at 5–7&nbsp;s when the fingers reach their joint limits; relaxing the limits lets the contact controller and FF+pos hold. More homing drops the ball sooner (\(W_r\)&nbsp;=&nbsp;3: all three within 0.44&nbsp;s).</li>
+          <li><b>κ has a narrow working range</b>: κ&nbsp;=&nbsp;10 drops within 0.84&nbsp;s; κ&nbsp;=&nbsp;3000 drops with all three, OSC after 3 real releases. The hinge speed (0.79&nbsp;rad/s) drops the ball within 2.1&nbsp;s.</li>
+          <li>u<sub>max</sub>&nbsp;=&nbsp;0.05–0.4 and N&nbsp;=&nbsp;15 hold with all three; the contact controller holds most often (19/31, OSC 13, FF+pos 14).</li>
+        </ul>
+      </div>
+      <div class="columns"><div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/fp/01/allegro_contact_w_posture0.jpg">
+    <source src="./static/videos/fp/01/allegro_contact_w_posture0.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>No homing (\(W_r\) = 0), contact controller</b>: <b>dropped</b> at 6.91 s, when the fingers run out of joint travel</p>
+  </figcaption>
+</figure></div><div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/fp/01/allegro_contact_omega_ref0.79.jpg">
+    <source src="./static/videos/fp/01/allegro_contact_omega_ref0.79.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Hinge-task speed (ω<sub>ref</sub> = 0.79 rad/s), contact controller</b>: <b>dropped</b> at 2.12 s after 1 real release</p>
+  </figcaption>
+</figure></div></div>
+      </div>
     </div>
 
     <!-- 02 -->
@@ -507,6 +542,36 @@
   </figcaption>
 </figure></div>
       </div>
+      <div class="physics-rerun">
+      <h4 class="title is-5">In Drake physics, free sphere (Allegro, 3 controllers)</h4>
+      <div class="content">
+        <p>Every closed-loop condition (182) rerun on the free 1&nbsp;kg sphere (gravity, no hinge), free-sphere defaults (ω<sub>ref</sub>&nbsp;=&nbsp;0.29&nbsp;rad/s, u<sub>max</sub>&nbsp;=&nbsp;0.2, κ&nbsp;=&nbsp;100, N&nbsp;=&nbsp;10, \(W_r\)&nbsp;=&nbsp;0.1), gains tuned once at the baseline. Runs held for 5&nbsp;s out of 9 per gap (κ&nbsp;∈&nbsp;{30, 100, 300, 1000}, posture reference grasp / start / none, tolerance 10 / 25 / 50 / 100&nbsp;mm). Each cell links to its video; "rel." = real releases. All conditions:
+          <a href="#gallery">gallery</a>, combined results: <a href="#free-physics">section&nbsp;7</a>.</p>
+        <div class="table-container"><table class="table is-narrow is-striped is-fullwidth"><thead><tr><th>Start gap [mm]</th><th>1</th><th>2</th><th>3</th><th>5</th><th>7.5</th><th>10</th><th>15</th><th>20</th><th>25</th><th>30, 40</th></tr></thead><tbody><tr><td>Contact ctrl.</td><td>8/9</td><td>8/9</td><td>2/9</td><td>0/9</td><td>0/9</td><td>0/9</td><td>0/9</td><td>0/9</td><td>0/9</td><td>unreachable</td></tr><tr><td>OSC</td><td>7/9</td><td>7/9</td><td>8/9</td><td>1/9</td><td>0/9</td><td>0/9</td><td>0/9</td><td>0/9</td><td>0/9</td><td>unreachable</td></tr><tr><td>FF+pos</td><td>8/9</td><td>6/9</td><td>3/9</td><td>1/9</td><td>0/9</td><td>0/9</td><td>0/9</td><td>0/9</td><td>0/9</td><td>unreachable</td></tr></tbody></table></div>
+        <ul>
+          <li><b>In physics the radius is set by gravity, not the 25&nbsp;mm tolerance.</b> The ball is held from 1–2&nbsp;mm (44/54), from 3&nbsp;mm half the time (13/27), from 5&nbsp;mm or more in 2 of 162 runs. Unsupported, it falls about 49&nbsp;mm during the first 0.1&nbsp;s plan step; 150 of 160 drops from ≥&nbsp;5&nbsp;mm come within 0.31&nbsp;s. κ, posture reference and tolerance make no difference; neither do random initial controls (0 of 99).</li>
+          <li><b>A single far finger</b> (three fingers holding, open pose as reference) joins from 5 and 10&nbsp;mm but not from 20&nbsp;mm or more, although 20&nbsp;mm is inside the tolerance. With the grasp as reference it joins from every distance: the homing confound again.</li>
+          <li>Contacts shifted 0–30° along the rotation hold with the open pose as reference (9/9); with the grasp as reference the larger shifts drop the ball. 45° and 60° are unreachable for the Allegro.</li>
+        </ul>
+      </div>
+      <div class="columns"><div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/fp/02/allegro_contact_B_gap2_kappa100.jpg">
+    <source src="./static/videos/fp/02/allegro_contact_B_gap2_kappa100.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>All fingers 2 mm away, contact controller</b>: the hand closes in time: <b>held 5 s</b></p>
+  </figcaption>
+</figure></div><div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/fp/02/allegro_contact_B_gap10_kappa100.jpg">
+    <source src="./static/videos/fp/02/allegro_contact_B_gap10_kappa100.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>All fingers 10 mm away, contact controller</b>: <b>dropped</b> at 0.31 s, before any finger reaches the falling ball</p>
+  </figcaption>
+</figure></div></div>
+      </div>
     </div>
 
     <!-- 03 -->
@@ -547,6 +612,37 @@
   </figcaption>
 </figure></div>
       </div>
+      <div class="physics-rerun">
+      <h4 class="title is-5">In Drake physics, free sphere (Allegro, 3 controllers)</h4>
+      <div class="content">
+        <p>Every closed-loop condition rerun on the free 1&nbsp;kg sphere (gravity, no hinge), free-sphere defaults (ω<sub>ref</sub>&nbsp;=&nbsp;0.29&nbsp;rad/s, u<sub>max</sub>&nbsp;=&nbsp;0.2, κ&nbsp;=&nbsp;100, N&nbsp;=&nbsp;10, \(W_r\)&nbsp;=&nbsp;0.1), gains tuned once at the baseline. Horizon and step size (u<sub>max</sub> scaled with h). Each cell links to its video; "rel." = real releases. All conditions:
+          <a href="#gallery">gallery</a>, combined results: <a href="#free-physics">section&nbsp;7</a>.</p>
+        <div class="table-container"><table class="table is-narrow is-striped is-fullwidth"><thead><tr><th>Condition</th><th>Contact ctrl.</th><th>OSC</th><th>FF+pos</th></tr></thead><tbody><tr><td>N = 1</td><td><a href="./static/videos/fp/03/allegro_contact_N1.mp4" target="_blank">drop 6.61&nbsp;s, 2 rel.</a></td><td><a href="./static/videos/fp/03/allegro_osc_N1.mp4" target="_blank">drop 5.63&nbsp;s, 1 rel.</a></td><td><a href="./static/videos/fp/03/allegro_ff_pos_N1.mp4" target="_blank">drop 7.08&nbsp;s, 3 rel.</a></td></tr><tr><td>N = 2</td><td><a href="./static/videos/fp/03/allegro_contact_N2.mp4" target="_blank">drop 7.62&nbsp;s</a></td><td><a href="./static/videos/fp/03/allegro_osc_N2.mp4" target="_blank">drop 6.54&nbsp;s</a></td><td><a href="./static/videos/fp/03/allegro_ff_pos_N2.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td></tr><tr><td>N = 3</td><td><a href="./static/videos/fp/03/allegro_contact_N3.mp4" target="_blank">drop 6.92&nbsp;s</a></td><td><a href="./static/videos/fp/03/allegro_osc_N3.mp4" target="_blank">drop 6.44&nbsp;s</a></td><td><a href="./static/videos/fp/03/allegro_ff_pos_N3.mp4" target="_blank">drop 6.45&nbsp;s</a></td></tr><tr><td>N = 4</td><td><a href="./static/videos/fp/03/allegro_contact_N4.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_osc_N4.mp4" target="_blank">drop 6.53&nbsp;s</a></td><td><a href="./static/videos/fp/03/allegro_ff_pos_N4.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td></tr><tr><td>N = 6</td><td><a href="./static/videos/fp/03/allegro_contact_N6.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_osc_N6.mp4" target="_blank">drop 7.83&nbsp;s</a></td><td><a href="./static/videos/fp/03/allegro_ff_pos_N6.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td></tr><tr><td>N = 8</td><td><a href="./static/videos/fp/03/allegro_contact_N8.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_osc_N8.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_ff_pos_N8.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td></tr><tr><td>N = 10</td><td><a href="./static/videos/fp/03/allegro_contact_N10.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_osc_N10.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_ff_pos_N10.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td></tr><tr><td>N = 20</td><td><a href="./static/videos/fp/03/allegro_contact_N20.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_osc_N20.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_ff_pos_N20.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td></tr><tr><td>N = 30</td><td><a href="./static/videos/fp/03/allegro_contact_N30.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_osc_N30.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_ff_pos_N30.mp4" target="_blank">drop 0.83&nbsp;s</a></td></tr><tr><td>T = 1 s, h = 0.05 s</td><td><a href="./static/videos/fp/03/allegro_contact_T1_h0.05.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_osc_T1_h0.05.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_ff_pos_T1_h0.05.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td></tr><tr><td>T = 1 s, h = 0.2 s</td><td><a href="./static/videos/fp/03/allegro_contact_T1_h0.2.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/03/allegro_osc_T1_h0.2.mp4" target="_blank">drop 6.72&nbsp;s</a></td><td><a href="./static/videos/fp/03/allegro_ff_pos_T1_h0.2.mp4" target="_blank">drop 5.17&nbsp;s</a></td></tr><tr><td>10 mm gap, N = 30</td><td><a href="./static/videos/fp/03/allegro_contact_gap10_N30.mp4" target="_blank">drop 0.12&nbsp;s</a></td><td><a href="./static/videos/fp/03/allegro_osc_gap10_N30.mp4" target="_blank">drop 0.12&nbsp;s</a></td><td><a href="./static/videos/fp/03/allegro_ff_pos_gap10_N30.mp4" target="_blank">drop 0.12&nbsp;s</a></td></tr></tbody></table></div>
+        <ul>
+          <li><b>N&nbsp;=&nbsp;8–20 hold with every controller</b>; N&nbsp;≤&nbsp;3 drop late (5.6–7.6&nbsp;s), N&nbsp;=&nbsp;1 after drifting up to 29&nbsp;mm with 1–3 real releases.</li>
+          <li><b>A finer step helps more than a longer horizon</b>: h&nbsp;=&nbsp;0.05&nbsp;s holds in all 9 runs (T&nbsp;=&nbsp;0.5, 1, 2&nbsp;s); at h&nbsp;=&nbsp;0.2&nbsp;s only the contact controller holds.</li>
+          <li><b>The horizon doesn't extend discovery</b>: from 10 or 20&nbsp;mm all 30 runs (N&nbsp;=&nbsp;2–30) drop within 0.63&nbsp;s.</li>
+          <li>Solves take 1.3–1.5&nbsp;s per 0.1&nbsp;s step (median), 13–15× slower than real time; Drake waits for the planner.</li>
+        </ul>
+      </div>
+      <div class="columns"><div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/fp/03/allegro_ff_pos_N1.jpg">
+    <source src="./static/videos/fp/03/allegro_ff_pos_N1.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>Horizon N = 1, FF+pos</b>: drifts up to 29 mm with 3 real releases, <b>dropped</b> at 7.08 s</p>
+  </figcaption>
+</figure></div><div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/fp/03/allegro_contact_T1_h0.05.jpg">
+    <source src="./static/videos/fp/03/allegro_contact_T1_h0.05.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>T = 1 s, h = 0.05 s, contact controller</b>: <b>held 8 s</b>, rotation 99%, drift 2 mm</p>
+  </figcaption>
+</figure></div></div>
+      </div>
     </div>
 
     <!-- 04 -->
@@ -586,6 +682,36 @@
     <p><b>Random warm start every step</b>: rotation 88%, min re-grasps 1, far torque 7%, mean solve 1468 ms</p>
   </figcaption>
 </figure></div>
+      </div>
+      <div class="physics-rerun">
+      <h4 class="title is-5">In Drake physics, free sphere (Allegro, 3 controllers)</h4>
+      <div class="content">
+        <p>Every closed-loop condition rerun on the free 1&nbsp;kg sphere (gravity, no hinge), free-sphere defaults (ω<sub>ref</sub>&nbsp;=&nbsp;0.29&nbsp;rad/s, u<sub>max</sub>&nbsp;=&nbsp;0.2, κ&nbsp;=&nbsp;100, N&nbsp;=&nbsp;10, \(W_r\)&nbsp;=&nbsp;0.1), gains tuned once at the baseline. MPC warm starts, 20 DDP iterations per step. Each cell links to its video; "rel." = real releases. All conditions:
+          <a href="#gallery">gallery</a>, combined results: <a href="#free-physics">section&nbsp;7</a>.</p>
+        <div class="table-container"><table class="table is-narrow is-striped is-fullwidth"><thead><tr><th>Condition</th><th>Contact ctrl.</th><th>OSC</th><th>FF+pos</th></tr></thead><tbody><tr><td>Grasp, shift previous plan</td><td><a href="./static/videos/fp/04/allegro_contact_grasp_shift.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/04/allegro_osc_grasp_shift.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/04/allegro_ff_pos_grasp_shift.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td></tr><tr><td>Grasp, zero</td><td><a href="./static/videos/fp/04/allegro_contact_grasp_zero.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/04/allegro_osc_grasp_zero.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/04/allegro_ff_pos_grasp_zero.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td></tr><tr><td>Grasp, homing</td><td><a href="./static/videos/fp/04/allegro_contact_grasp_homing.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/04/allegro_osc_grasp_homing.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/04/allegro_ff_pos_grasp_homing.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td></tr><tr><td>Grasp, random (seed 0)</td><td><a href="./static/videos/fp/04/allegro_contact_grasp_random_seed0.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/04/allegro_osc_grasp_random_seed0.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/04/allegro_ff_pos_grasp_random_seed0.mp4" target="_blank">drop 2.36&nbsp;s</a></td></tr><tr><td>Grasp, random (seed 1)</td><td><a href="./static/videos/fp/04/allegro_contact_grasp_random_seed1.mp4" target="_blank"><b>held 8&nbsp;s</b>, 1 rel.</a></td><td><a href="./static/videos/fp/04/allegro_osc_grasp_random_seed1.mp4" target="_blank">drop 1.72&nbsp;s</a></td><td><a href="./static/videos/fp/04/allegro_ff_pos_grasp_random_seed1.mp4" target="_blank">drop 3.24&nbsp;s, 1 rel.</a></td></tr><tr><td>Grasp, random (seed 2)</td><td><a href="./static/videos/fp/04/allegro_contact_grasp_random_seed2.mp4" target="_blank">drop 6.24&nbsp;s</a></td><td><a href="./static/videos/fp/04/allegro_osc_grasp_random_seed2.mp4" target="_blank">drop 0.85&nbsp;s</a></td><td><a href="./static/videos/fp/04/allegro_ff_pos_grasp_random_seed2.mp4" target="_blank">drop 0.16&nbsp;s</a></td></tr><tr><td>Grasp, multistart</td><td><a href="./static/videos/fp/04/allegro_contact_grasp_multistart.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/04/allegro_osc_grasp_multistart.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/04/allegro_ff_pos_grasp_multistart.mp4" target="_blank">drop 3.15&nbsp;s</a></td></tr><tr><td>Grasp, contact heuristic</td><td><a href="./static/videos/fp/04/allegro_contact_grasp_contact.mp4" target="_blank"><b>held 8&nbsp;s</b></a></td><td><a href="./static/videos/fp/04/allegro_osc_grasp_contact.mp4" target="_blank">drop 2.35&nbsp;s</a></td><td><a href="./static/videos/fp/04/allegro_ff_pos_grasp_contact.mp4" target="_blank">drop 0.49&nbsp;s</a></td></tr><tr><td>10 mm gap, shift</td><td><a href="./static/videos/fp/04/allegro_contact_gap10_shift.mp4" target="_blank">drop 0.21&nbsp;s</a></td><td><a href="./static/videos/fp/04/allegro_osc_gap10_shift.mp4" target="_blank">drop 0.12&nbsp;s</a></td><td><a href="./static/videos/fp/04/allegro_ff_pos_gap10_shift.mp4" target="_blank">drop 0.23&nbsp;s</a></td></tr><tr><td>10 mm gap, multistart</td><td><a href="./static/videos/fp/04/allegro_contact_gap10_multistart.mp4" target="_blank">drop 0.13&nbsp;s</a></td><td><a href="./static/videos/fp/04/allegro_osc_gap10_multistart.mp4" target="_blank">drop 0.22&nbsp;s</a></td><td><a href="./static/videos/fp/04/allegro_ff_pos_gap10_multistart.mp4" target="_blank">drop 0.27&nbsp;s</a></td></tr></tbody></table></div>
+        <ul>
+          <li><b>Initialization matters more than in the planning model.</b> From the grasp, the shifted, zero and homing warm starts hold with all three controllers; random perturbations hold in 4 of 9 runs, multistart in 2 of 3, the contact heuristic in 1 of 3. One step of a perturbed plan is enough to start a drop.</li>
+          <li><b>From a 10&nbsp;mm gap no warm start helps</b>: all 24 runs drop within 0.51&nbsp;s.</li>
+          <li>Holds: contact controller 7/16, OSC 5/16, FF+pos 3/16.</li>
+        </ul>
+      </div>
+      <div class="columns"><div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/fp/04/allegro_contact_grasp_shift.jpg">
+    <source src="./static/videos/fp/04/allegro_contact_grasp_shift.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>From the grasp, shifted warm start, contact controller</b>: <b>held 8 s</b>, rotation 99%</p>
+  </figcaption>
+</figure></div><div class="column"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/fp/04/allegro_ff_pos_grasp_random_seed2.jpg">
+    <source src="./static/videos/fp/04/allegro_ff_pos_grasp_random_seed2.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>From the grasp, random warm start (seed 2), FF+pos</b>: <b>dropped</b> at 0.16 s</p>
+  </figcaption>
+</figure></div></div>
       </div>
     </div>
 
@@ -2245,7 +2371,7 @@
   </video>
   <figcaption>
     <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
-    <p><b>Contact controller, over-weighted force (W_F = 1)</b>: <b>dropped</b> at ≈ 1.9 s; slip 34.3 mm/s, planner failures 1/80</p>
+    <p><b>Contact controller, over-weighted force (W_F = 1)</b>: <b>dropped</b> at 1.15 s; before the drop rotation 107%, drift 7 mm; planner failures 1/80</p>
   </figcaption>
 </figure></div><div class="column is-one-third"><figure class="vid-card">
   <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/dg3fm_free_physics_ff_pos.jpg">
@@ -2253,7 +2379,7 @@
   </video>
   <figcaption>
     <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
-    <p><b>FF+pos (force as joint offset)</b>: <b>slid down onto the hand</b> (drift 48 mm), rotation 79%; slip 3.1 mm/s, planner failures 0/80</p>
+    <p><b>FF+pos (force as joint offset)</b>: <b>dropped</b> at 5.17 s and slid down onto the hand (drift 48 mm by the end); before the drop rotation 100%, drift 4 mm; planner failures 0/80</p>
   </figcaption>
 </figure></div><div class="column is-one-third"><figure class="vid-card">
   <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/06/dg3fm_free_physics_osc.jpg">
@@ -2261,7 +2387,7 @@
   </video>
   <figcaption>
     <div class="tags"><span class="tag is-dark">DG-3F-M</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
-    <p><b>Operational-space control (OSC)</b>: <b>slid down onto the hand</b> (drift 45 mm), rotation 64%; slip 4.0 mm/s, planner failures 6/80</p>
+    <p><b>Operational-space control (OSC)</b>: <b>dropped</b> at 5.52 s and slid down onto the hand (drift 45 mm by the end); before the drop rotation 101%, drift 9 mm; planner failures 6/80</p>
   </figcaption>
 </figure></div></div>
 </details>

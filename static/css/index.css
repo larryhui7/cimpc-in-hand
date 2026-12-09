@@ -181,3 +181,7 @@ html { scroll-padding-top: 4rem; }
 .gallery-group[open] summary { margin-bottom: 0.75rem; }
 
 pre { white-space: pre-wrap; }
+
+.physics-rerun { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px dashed #d0d4d9; }
+.physics-rerun .title.is-5 { margin-bottom: 0.75rem; }
+.physics-rerun table td, .physics-rerun table th { font-size: 0.85rem; }
