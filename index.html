@@ -186,8 +186,8 @@
           A single 8&nbsp;s plan already contains 3–4 lift-offs per finger, and every one is predicted in advance.
           Without the homing cost there are none. <b>But in the planning model the lift-offs are not releases</b>, on the
           hinge or the free sphere: the lifted finger still pushes (≥&nbsp;4.4&nbsp;N at baseline on the hinge, 6–20&nbsp;N on the
-          free sphere), and no homing weight up to 300× the default creates a real release. Real releases appear only
-          without smoothing.</p>
+          free sphere), and no homing weight up to 300× the default creates a real release, in the plan or in Drake with any
+          of the five low-level controllers (30 runs). Real releases appear only without smoothing.</p>
       </div></div>
       <div class="column is-half"><div class="finding">
         <span class="finding-num">3</span>
@@ -993,26 +993,54 @@
 
       <h3 class="title is-4">3. A stronger homing cost doesn't create releases</h3>
       <p>Experiment 01 showed that the homing weight \(W_r\) drives gaiting on the hinge. On the free sphere we swept it
-        from 0.1 to 30 (300× the default):</p>
+        from 0.1 to 30 (300× the default), first in the planning model:</p>
       <div class="table-container">
       <table class="table is-narrow is-striped is-fullwidth">
-        <thead><tr><th>\(W_r\)</th><th>Real releases (plan)</th><th>Gap-only lift-offs / finger</th><th>Median planned F at gap &gt; 3&nbsp;mm</th><th>contact</th><th>OSC</th><th>FF+torque</th></tr></thead>
+        <thead><tr><th>\(W_r\)</th><th>Real releases (plan)</th><th>Gap-only lift-offs / finger</th><th>Median planned F at gap &gt; 3&nbsp;mm</th></tr></thead>
         <tbody>
-          <tr><td>0.1</td><td>0</td><td>5.5</td><td>12&nbsp;N</td><td>held 8&nbsp;s</td><td>held 8&nbsp;s</td><td>held 8&nbsp;s</td></tr>
-          <tr><td>0.3</td><td>0</td><td>6.3</td><td>13&nbsp;N</td><td>held 8&nbsp;s</td><td>held 8&nbsp;s</td><td>4.7&nbsp;s</td></tr>
-          <tr><td>1</td><td>0</td><td>7</td><td>20&nbsp;N</td><td>held 8&nbsp;s</td><td>3.4&nbsp;s</td><td>0.3&nbsp;s</td></tr>
-          <tr><td>3</td><td>0</td><td>8.3</td><td>23&nbsp;N</td><td>0.44&nbsp;s</td><td>0.37&nbsp;s</td><td>0.24&nbsp;s</td></tr>
-          <tr><td>10</td><td>0</td><td>11</td><td>29&nbsp;N</td><td>0.53&nbsp;s</td><td>0.26&nbsp;s</td><td>0.14&nbsp;s</td></tr>
-          <tr><td>30</td><td>0</td><td>10.3</td><td>37&nbsp;N</td><td>0.22&nbsp;s</td><td>0.13&nbsp;s</td><td>0.12&nbsp;s</td></tr>
+          <tr><td>0.1</td><td>0</td><td>5.5</td><td>12&nbsp;N</td></tr>
+          <tr><td>0.3</td><td>0</td><td>6.3</td><td>13&nbsp;N</td></tr>
+          <tr><td>1</td><td>0</td><td>7</td><td>20&nbsp;N</td></tr>
+          <tr><td>3</td><td>0</td><td>8.3</td><td>23&nbsp;N</td></tr>
+          <tr><td>10</td><td>0</td><td>11</td><td>29&nbsp;N</td></tr>
+          <tr><td>30</td><td>0</td><td>10.3</td><td>37&nbsp;N</td></tr>
         </tbody>
       </table>
       </div>
       <p>Stronger homing opens larger gaps (up to 16&nbsp;mm), but the planner then pushes <em>harder</em> from a distance:
-        at \(W_r\)&nbsp;=&nbsp;10, finger 1 is planned to push 52&nbsp;N at about 9&nbsp;mm. In physics that force can't exist, so the
-        ball drops sooner. The hold times use the gains tuned at \(W_r\)&nbsp;=&nbsp;0.1.</p>
+        at \(W_r\)&nbsp;=&nbsp;10, finger 1 is planned to push 52&nbsp;N at about 9&nbsp;mm.</p>
+      <p><b>In Drake physics, with all five low-level controllers</b> (30 closed-loop runs: CI-MPC replans every 0.1&nbsp;s,
+        the controller runs at 100&nbsp;Hz, or 1&nbsp;kHz for OSC, and releases are counted from Drake's <em>measured</em> gaps and contact forces).
+        Each controller uses its gains tuned on the free task at \(W_r\)&nbsp;=&nbsp;0.1. Table: how long the ball is held.</p>
+      <div class="table-container">
+      <table class="table is-narrow is-striped is-fullwidth">
+        <thead><tr><th>\(W_r\)</th><th>PD</th><th>FF+torque</th><th>FF+pos</th><th>Contact ctrl.</th><th>OSC</th><th>Measured real releases (all five)</th></tr></thead>
+        <tbody>
+          <tr><td>0.1</td><td>0.12&nbsp;s</td><td><b>held 8&nbsp;s</b></td><td><b>held 8&nbsp;s</b></td><td><b>held 8&nbsp;s</b></td><td><b>held 8&nbsp;s</b></td><td>0</td></tr>
+          <tr><td>0.3</td><td>0.12&nbsp;s</td><td>4.72&nbsp;s</td><td>4.72&nbsp;s</td><td><b>held 8&nbsp;s</b></td><td><b>held 8&nbsp;s</b></td><td>0</td></tr>
+          <tr><td>1</td><td>0.12&nbsp;s</td><td>0.32&nbsp;s</td><td>0.32&nbsp;s</td><td><b>held 8&nbsp;s</b></td><td>3.43&nbsp;s</td><td>0</td></tr>
+          <tr><td>3</td><td>0.12&nbsp;s</td><td>0.24&nbsp;s</td><td>0.24&nbsp;s</td><td>0.44&nbsp;s</td><td>0.37&nbsp;s</td><td>0</td></tr>
+          <tr><td>10</td><td>0.12&nbsp;s</td><td>0.14&nbsp;s</td><td>0.14&nbsp;s</td><td>0.53&nbsp;s</td><td>0.26&nbsp;s</td><td>0</td></tr>
+          <tr><td>30</td><td>0.12&nbsp;s</td><td>0.12&nbsp;s</td><td>0.12&nbsp;s</td><td>0.22&nbsp;s</td><td>0.13&nbsp;s</td><td>0</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <ul>
+        <li><b>No controller produces a single real release at any \(W_r\).</b> In every run that holds the ball past
+          0.12&nbsp;s, no fingertip gap exceeds 5&nbsp;mm: the fingers stay on and the ball turns by rolling and sliding.</li>
+        <li><b>More homing only makes the ball drop sooner.</b> The plan asks for force across larger gaps, which physics can't
+          deliver. From \(W_r\)&nbsp;=&nbsp;3, every controller drops it within 0.53&nbsp;s. The contact controller tolerates
+          the most homing (holds up to \(W_r\)&nbsp;=&nbsp;1), then OSC (0.3), then FF+torque / FF+pos (0.1).</li>
+        <li><b>PD drops the ball at 0.12&nbsp;s at every \(W_r\)</b>: without the force feed-forward the joint targets stop short
+          of the ball, as in experiment 05. Its fingers open 15–21&nbsp;mm only as the ball falls away.</li>
+        <li><b>FF+pos and FF+torque give identical hold times</b> (same \(K_p\)&nbsp;×0.25, unsaturated), as the algebra predicts;
+          they differ only slightly at \(W_r\)&nbsp;=&nbsp;0.1 (rotation 101 vs 100&nbsp;%, drift 4 vs 3&nbsp;mm).</li>
+      </ul>
       <figure class="figure-block">
-        <img src="./static/images/update/homing_gait.png" alt="Releases, planned force and hold time vs homing weight">
-        <figcaption>Free Allegro sphere vs homing weight. Left: gap-only lift-offs rise, real releases stay at zero in the plan and in all three controllers. Middle: the force the plan applies across a &gt; 3&nbsp;mm gap triples. Right: hold time in Drake.</figcaption>
+        <img src="./static/images/update/homing_gait.png" alt="Releases, planned force and hold time vs homing weight, all five controllers">
+        <figcaption>Free Allegro sphere vs homing weight. Left: gap-only lift-offs rise in the plan, while real releases stay at zero
+          in the plan and in Drake with all five controllers. Middle: the force the plan applies across a &gt; 3&nbsp;mm gap
+          triples. Right: hold time in Drake (the FF+pos line covers FF+torque; they are identical).</figcaption>
       </figure>
       <p><b>The same holds on the hinge.</b> We reran experiment 01's hinge task (sphere on a hinge, planning model) with
         \(W_r\)&nbsp;=&nbsp;30 and counted real releases from the planned forces. The gap-based count says 6 (DG-3F-M) and 2
