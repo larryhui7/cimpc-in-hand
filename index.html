@@ -288,7 +288,7 @@
         \(\tilde u = \dot\xi_d\), so tracking the planned joints and forces is a linear-quadratic problem solved exactly
         at every step, followed by
         \(\tau = \tau_g + K_r(\xi_d-\xi) + D_r(\dot\xi_d-\dot\xi) + J^\top \bar F_e\).
-        We compared it with four alternatives:
+        We compared it with four alternatives (full equations and derivations <a href="#controllers-math">below</a>):
       </p>
       <div class="table-container">
       <table class="table is-fullwidth is-striped is-narrow">
@@ -302,6 +302,137 @@
         </tbody>
       </table>
       </div>
+
+      <h3 class="title is-4" id="controllers-math">The low-level controllers in detail: equations and derivations</h3>
+      <p>All symbols refer to the hand. \(\xi \in \mathbb R^{n_r}\) are the joint angles (\(n_r = 16\) on the Allegro), and
+        \(p_i\) is the contact point on fingertip \(i\), the point of the tip sphere facing the object. Its translational
+        Jacobian is \(J_i = \partial p_i/\partial \xi \in \mathbb R^{3\times n_r}\), and \(J = [J_1;\dots;J_{n_f}]\) stacks
+        them. From each MPC solve the controllers receive the planned joints \(\bar\xi(t)\), interpolated linearly across
+        the 0.1&nbsp;s step, their rate \(\dot{\bar\xi}\), and the planned contact force \(\bar F_i\) that finger \(i\)
+        exerts <em>on the object</em> (the CQDC contact forces of the plan's first step). Every controller adds gravity
+        compensation \(\tau_g\), and every command is clipped to the actuator limit. The code is in
+        <code>core/sim.py</code>.</p>
+
+      <h4 class="title is-5">Contact in the physics plant (Drake)</h4>
+      <p>The plant runs at 1&nbsp;kHz with compliant point contact (Hunt–Crossley) and Coulomb friction. For a penetration
+        \(\delta\) between a fingertip and the ball,</p>
+      \[ f_n = k\,\delta\,\bigl(1 + d\,\dot\delta\bigr)_+,\qquad \|f_t\| \le \mu f_n,\qquad
+         k = 3\times10^4\ \text{N/m},\ \ d = 5\ \text{s/m},\ \ \mu = 1 . \]
+      <p>A real fingertip therefore pushes only while it is pressed in, by \(\delta \approx f_n/k\): 0.33&nbsp;mm per
+        10&nbsp;N. That is exactly what we measure. Planned strokes carry a median 40&nbsp;N with the tip a median
+        1.3&nbsp;mm inside the ball (\(40/3\times10^4 = 1.3\)&nbsp;mm). Compare the planner's smoothed model
+        (<a href="#method">above</a>), where a finger can push across a gap.</p>
+
+      <h4 class="title is-5">What a planned force means in the plan, and why plain PD can't deliver it</h4>
+      <p>In the quasi-dynamic model each actuated joint is a spring of stiffness \(K_p\) (100&nbsp;N&nbsp;m/rad) pulled toward
+        its command \(q_a + u\). At the end of a step the hand is in static balance, so the spring torque carries the
+        contact forces:</p>
+      \[ K_p\,\bigl(q_a + u - q_a^{+}\bigr) \;=\; \sum_i J_i^\top F_i
+         \quad\Longrightarrow\quad
+         q_a^{+} \;=\; \underbrace{q_a + u}_{\text{command}} \;-\; K_p^{-1}\sum_i J_i^\top F_i . \]
+      <p>The planned state \(\bar\xi = q_a^+\) is therefore where the finger <em>ends up</em> after the object pushes back,
+        not where it was commanded. To push with \(F_i\), the finger has to be commanded \(K_p^{-1}J^\top F\) further in.
+        A pure joint PD on \(\bar\xi\),</p>
+      \[ \tau_{\text{PD}} = \tau_g + K_r(\bar\xi - \xi) + D_r(\dot{\bar\xi} - \dot\xi),\qquad D_r = 2\sqrt{K_r I_a}, \]
+      <p>has zero error once the tip reaches the planned point, so it applies no contact force there. (\(I_a = 10^{-3}\)&nbsp;kg&nbsp;m²
+        is the reflected rotor inertia, which makes \(D_r\) critical damping.) With the smoothed plan placing fingers at or
+        just outside the surface, PD squeezes too little and drops the ball in 0.11&nbsp;s. Every working controller below
+        restores the missing \(J^\top\bar F\) in some form.</p>
+
+      <h4 class="title is-5">FF+torque and FF+pos</h4>
+      \[ \tau_{\text{FF+torque}} = \tau_g + K_r(\bar\xi - \xi) + D_r(\dot{\bar\xi} - \dot\xi) + \sum_i J_i^\top \bar F_i , \]
+      \[ \tau_{\text{FF+pos}} = \tau_g + K_r\bigl(\underbrace{\bar\xi + K_r^{-1}\textstyle\sum_i J_i^\top\bar F_i}_{\xi_d}
+         - \xi\bigr) + D_r(\dot{\bar\xi} - \dot\xi) . \]
+      <p>Expanding the bracket shows the two are the same torque. They differ only where \(\xi_d\) is clipped to the joint
+        limits, and in that the PD term runs inside Drake's implicit integrator while the feed-forward is explicit. In
+        experiments they agree to 3 significant figures. With \(K_r = K_p\), FF+pos is exactly the plan's own hand model
+        (the equation above, solved for the command). We use \(K_r = 0.25\,K_p = 25\)&nbsp;N&nbsp;m/rad on the free sphere
+        (tuned). At steady state in contact, the tip sits wherever the joint error satisfies
+        \(K_r(\bar\xi-\xi) = J^\top(F_{\text{meas}} - \bar F)\). The force is open-loop: a contact that is stiffer or softer
+        than expected changes the delivered force (81&nbsp;% of the planned load in our runs).</p>
+
+      <h4 class="title is-5">Contact controller (Jiang et al., Eqs. 6–19)</h4>
+      <p>This closes a loop on the <em>measured</em> contact force \(F_e\) (tactile sensing; in simulation, Drake's contact
+        results). It predicts how the commanded joints \(\xi_d\) change the force over a short horizon, using three modelling
+        steps.</p>
+      <p><b>1. Contact as a spring (Eq. 6).</b> Each contact is a spring along the tip's displacement, stiff along the normal
+        \(n_i\) (object → tip) and softer tangentially:</p>
+      \[ \dot F_{e,i} = K_{c,i}\,J_i\,\dot\xi,\qquad
+         K_{c,i} = k_n(\phi_i)\,\bigl(\alpha I + (1-\alpha)\,n_i n_i^\top\bigr),\qquad
+         k_n(\phi) = \frac{k}{1 + e^{\phi/s}} . \]
+      <p>\(k_n\) is a smooth contact stiffness. It is about \(k\) in contact and fades to zero within
+        \(s = 1\)&nbsp;mm of separation \(\phi\); \(\alpha = 0.2\) is the tangential-to-normal ratio.</p>
+      <p><b>2. Quasi-static finger (Eq. 17).</b> Neglecting finger inertia, the joint PD of the torque law balances the contact
+        force, \(K_r(\xi_d - \xi) + D_r(\dot\xi_d - \dot\xi) = J^\top F_e\), which gives</p>
+      \[ \dot\xi = \dot\xi_d + D_r^{-1}\bigl[K_r(\xi_d - \xi) - J^\top F_e\bigr] . \]
+      <p>This follows the paper. Its model omits the \(J^\top\bar F\) feed-forward that the torque law (19) then applies.</p>
+      <p><b>3. Force response to the command (Eq. 15).</b> Differentiating the static balance
+        \(K_r(\xi_d-\xi) = J^\top F_e\) and substituting \(\dot F_e = K_c J\dot\xi\):</p>
+      \[ K_r(\dot\xi_d - \dot\xi) = J^\top \dot F_e,\quad \dot F_e = K_c J\dot\xi
+         \;\Longrightarrow\;
+         \dot F_e = \underbrace{\bigl(I + K_c J K_r^{-1} J^\top\bigr)^{-1} K_c J}_{S_F}\ \dot\xi_d . \]
+      <p>The paper's object stiffness \(K_o\) is dropped, so the object is held fixed over the 0.1&nbsp;s horizon. Stacking
+        gives a linear system in the state \(\tilde x = [\xi;\ \xi_d;\ F_e]\) with input \(\tilde u = \dot\xi_d\):</p>
+      \[ \dot{\tilde x} =
+         \underbrace{\begin{bmatrix} -D_r^{-1}K_r & D_r^{-1}K_r & -D_r^{-1}J^\top \\ 0 & 0 & 0 \\ 0 & 0 & 0 \end{bmatrix}}_{A}\tilde x
+         + \underbrace{\begin{bmatrix} I \\ I \\ S_F \end{bmatrix}}_{B}\tilde u , \]
+      <p>discretised exactly over \(\Delta t = 10\)&nbsp;ms (matrix exponential, zero-order hold). Every 10&nbsp;ms, starting
+        from the measured \(\xi\) and \(F_e\), it solves the LQ tracking problem (Eq. 18) over \(H = 10\) steps:</p>
+      \[ \min_{\tilde u_0,\dots,\tilde u_{H-1}} \sum_{j=1}^{H}
+           \|\xi_j - \bar\xi_j\|^2_{W_\xi} + \|F_{e,j} - \bar F\|^2_{W_F} + \|\tilde u_{j-1} - \dot{\bar\xi}\|^2_{W_u} . \]
+      <p>Because the model is linear and the cost quadratic, this is a single least-squares solve; there is no iteration.
+        The first input updates the commanded joints, \(\xi_d \leftarrow \xi_d + \tilde u_0\,\Delta t\), and the torque
+        law (19) applies them with the force feed-forward:</p>
+      \[ \tau_{\text{contact}} = \tau_g + K_r(\xi_d - \xi) + D_r(\tilde u_0 - \dot\xi) + \sum_i J_i^\top \bar F_i . \]
+      <p><b>Why it delivers the plan's force.</b> If the measured force is below \(\bar F\), the \(W_F\) term drives
+        \(\xi_d\) further into the object through \(S_F\) until the force error is traded off against the joint-tracking
+        term. This is the integral-like action FF+pos lacks, and why it delivers 99&nbsp;% of the planned load.
+        \(W_\xi = 10^4\), \(W_u = 30\) and \(W_F\) set that trade-off: \(W_F = 0.1\) on the free sphere (tuned); larger
+        values chatter. \(K_r = 0.5\,K_p\), \(k = 3\times10^4\)&nbsp;N/m.</p>
+
+      <h4 class="title is-5">Operational-space control (OSC)</h4>
+      <p>Each finger (4 joints) controls its contact point in 3-D, leaving one null-space direction. It runs at the plant
+        rate (1&nbsp;kHz) with explicit torques and no actuator PD. With \(M_i\) the finger's block of the mass matrix
+        (including rotor inertia):</p>
+      \[ \Lambda_i = \bigl(J_i M_i^{-1} J_i^\top\bigr)^{-1},\qquad
+         \bar J_i = M_i^{-1} J_i^\top \Lambda_i,\qquad
+         N_i^\top = I - J_i^\top \bar J_i^{\,\top}, \]
+      \[ \tau_i = J_i^\top\Bigl[\Lambda_i\bigl(\omega^2 e_i + 2\omega\,\dot e_i\bigr) + \bar F_i\Bigr] + N_i^\top \tau_{0,i},
+         \qquad \tau_{0,i} = k_0(\bar\xi_i - \xi_i) - 2\sqrt{k_0 I_a}\,\dot\xi_i , \]
+      <p>with \(e_i = p_i(\bar\xi) - p_i(\xi)\) and \(\dot e_i = J_i(\dot{\bar\xi}_i - \dot\xi_i)\), and \(\tau = \tau_g + \sum_i\tau_i\).</p>
+      <p><b>Derivation.</b> The finger obeys \(M_i\ddot\xi_i + c_i = \tau_i - J_i^\top F_{e,i}\), where \(c_i\) collects
+        Coriolis, centrifugal and gravity terms after \(\tau_g\). The contact point accelerates as
+        \(\ddot p_i = J_i\ddot\xi_i + \dot J_i\dot\xi_i\). Because \(J_i M_i^{-1}N_i^\top = J_iM_i^{-1} - (J_iM_i^{-1}J_i^\top)\Lambda_i J_iM_i^{-1} = 0\),
+        the posture torque doesn't disturb the tip. Neglecting \(c_i\) and \(\dot J_i\dot\xi_i\), which are small at
+        fingertip speeds:</p>
+      \[ \Lambda_i\,\ddot p_i = \Lambda_i\bigl(\omega^2 e_i + 2\omega\dot e_i\bigr) + \bar F_i - F_{e,i} . \]
+      <ul>
+        <li><b>Free space</b> (\(F_e = 0 = \bar F\), slowly varying reference):
+          \(\ddot e_i + 2\omega\dot e_i + \omega^2 e_i = 0\), so each tip tracks its planned point as a critically damped
+          system of natural frequency \(\omega\) (100&nbsp;rad/s on the free sphere).</li>
+        <li><b>In contact</b>, at steady state: \(\omega^2\Lambda_i e_i = F_{e,i} - \bar F_i\). The tip sits exactly on the planned
+          point when the measured force equals the plan, and a force error shows up as a position offset through the
+          task-space stiffness \(\omega^2\Lambda_i\). The force itself is fed forward exactly as in FF+torque.</li>
+        <li><b>Relation to FF+torque.</b> For small errors \(e_i \approx J_i(\bar\xi_i - \xi_i)\), so the task term is a joint
+          PD with stiffness \(\omega^2 J_i^\top\Lambda_i J_i\), which depends on the configuration and is shaped by the
+          finger's inertia, plus \(k_0\) in the null space. Joint impedance with force feed-forward is OSC up to this
+          weighting. That is why the two behave alike and why OSC delivers about the same load (88&nbsp;%).</li>
+      </ul>
+
+      <h4 class="title is-5">Summary: what each controller does with the planned force</h4>
+      <div class="table-container"><table class="table is-narrow is-striped is-fullwidth">
+        <thead><tr><th>Controller</th><th>Force term</th><th>Uses measured force?</th><th>Rate</th><th>Gains (free sphere)</th><th>Planned load delivered</th></tr></thead>
+        <tbody>
+          <tr><td>PD</td><td>none</td><td>no</td><td>100&nbsp;Hz</td><td>\(K_r = 4K_p\)</td><td>drops at 0.11&nbsp;s</td></tr>
+          <tr><td>FF+torque</td><td>\(J^\top\bar F\) as torque</td><td>no</td><td>100&nbsp;Hz</td><td>\(K_r = 0.25K_p\)</td><td>81&nbsp;%</td></tr>
+          <tr><td>FF+pos</td><td>\(K_r^{-1}J^\top\bar F\) as joint offset</td><td>no</td><td>100&nbsp;Hz</td><td>\(K_r = 0.25K_p\)</td><td>81&nbsp;%</td></tr>
+          <tr><td>Contact</td><td>\(J^\top\bar F\) + LQ on \(\xi_d\)</td><td>yes</td><td>100&nbsp;Hz</td><td>\(K_r = 0.5K_p\), \(W_F = 0.1\), \(W_u = 30\)</td><td>99&nbsp;%</td></tr>
+          <tr><td>OSC</td><td>\(J^\top\bar F\) + task-space impedance</td><td>no</td><td>1&nbsp;kHz</td><td>\(\omega = 100\)&nbsp;rad/s, \(k_0 = 3\)</td><td>88&nbsp;%</td></tr>
+        </tbody>
+      </table></div>
+      <p>All four controllers with a force term apply the planned force as a push, and a push needs contact. This is the
+        root of the gait result in <a href="#plan-or-controller">section&nbsp;9</a>. When the plan places a finger millimetres
+        away yet still asks it for force, every one of these laws presses the finger back onto the ball.</p>
 
       <h3 class="title is-4">Three plants to execute in</h3>
       <p>The planner always uses the smoothed model. What changes is where its actions are executed:</p>
@@ -1784,35 +1915,6 @@
           so physics shows rolling and sliding, not gaiting. Real releases need less smoothing, and then the quasi-dynamic plan
           doesn't model the handoff that physics fails at (<a href="#update">details</a>).</li>
       </ul>
-
-      <h3 class="title is-4">About doing this kind of study</h3>
-      <ol>
-        <li><b>Never judge a planner only in its own model.</b> The planning model held a free sphere from 30&nbsp;mm away and made
-          a pedestal-supported object float. Its κ = 10 result was misleading in the other direction: those plans worked
-          fine once executed without force at a distance. Each extra plant (exact CQDC, then Drake) changed a conclusion.</li>
-        <li><b>Look for hyperparameters hiding in the simulator.</b> The discovery radius came from qsim's
-          <code>contact_detection_tolerance</code>, not from DDP or κ, the knobs the method is usually described with.</li>
-        <li><b>Check what the cost function is doing.</b> With the homing reference at a grasp, "discovery" succeeds past the
-          cutoff because the cost pulls the fingers in. The paper's setup has this confound built in.</li>
-        <li><b>Treat boundary results as boundary results.</b> At exactly 25&nbsp;mm, sub-micron differences flip success from 0 to
-          98&nbsp;%, and identical seeds gave 6/10 and then 7/10.</li>
-        <li><b>Do the algebra before running the comparison.</b> FF+pos and FF+torque are mathematically identical without
-          saturation, and joint impedance with force feedforward is OSC up to weighting. The experiments confirmed it to 3
-          significant figures.</li>
-        <li><b>Tune per robot.</b> Defaults that were near-optimal on one hand (49/51 settings work) were badly off on the other
-          (10/51). An early Allegro "failure" (56&nbsp;%) turned into 99&nbsp;% with its own gains.</li>
-        <li><b>Pipelines fail at their interfaces.</b> The worst physics failures weren't in the planner or the controller, but in
-          between: force tracking pushes fingertips into the object, and a quasi-dynamic planner can't start from penetration.</li>
-        <li><b>Profile before optimizing.</b> 94&nbsp;% of solve time is contact-model evaluation, so faster linear algebra wouldn't
-          have helped.</li>
-        <li><b>Read the paper's equations against each other.</b> Its discrete model (17) omits the feedforward that its control law
-          (19) applies.</li>
-        <li><b>Define events by force as well as geometry.</b> Counting a re-grasp whenever a fingertip's gap exceeds 3&nbsp;mm
-          reported 4–7 re-grasps per finger on the free sphere and 2–6 on the hinge at \(W_r\)&nbsp;=&nbsp;30. Requiring the force
-          to drop as well gave zero in both.</li>
-        <li><b>Retune before blaming the method.</b> The first free-sphere drops looked like a planner failure. They were mostly
-          gains tuned on another task: retuned, four controllers hold the ball for 8&nbsp;s.</li>
-      </ol>
 
       <h3 class="title is-4">What we'd do next</h3>
       <ul>
