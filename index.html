@@ -1079,6 +1079,49 @@
           The ball turns by the fingertips rolling and sliding on it (about 10&nbsp;mm/s of slip).</li>
       </ul>
 
+      <h4 class="title is-5" id="why-no-fall">Why the ball doesn't fall in the plan</h4>
+      <ul>
+        <li><b>The planner's model has no momentum.</b> CI-MPC plans with qsim's quasi-dynamic model, which has no velocity
+          state. Each 0.1&nbsp;s step solves a convex problem for where the ball ends up so that the contact impulses balance
+          gravity (\(Q\,v - \tau_h = \sum_i J_i^\top \lambda_i\)). The plan does need support. With our mass scaling, an
+          unsupported ball would move about 20&nbsp;m in one step, so the fingers must supply about 9.8&nbsp;N at every step.</li>
+        <li><b>Smoothed contact supplies it without touching.</b> The contact impulse is the dual of a log barrier with weight κ.
+          For a fingertip at rest at gap φ it is \(\lambda = 2/(\kappa w_0)\) with \(w_0 = \varphi/(h\mu)\), a force of
+          about \(F \approx 2\mu/(\kappa\varphi)\). At κ&nbsp;=&nbsp;100 and μ&nbsp;=&nbsp;1 that is 20&nbsp;N at 1&nbsp;mm,
+          6.7&nbsp;N at 3&nbsp;mm, 4&nbsp;N at 5&nbsp;mm and 2&nbsp;N at 10&nbsp;mm, and nothing past the 25&nbsp;mm detection
+          cutoff. A finger moving toward the ball pushes harder: the plan applies 5–35&nbsp;N at 3–7&nbsp;mm (figure, a).
+          Four fingers hovering a few millimetres off the ball can hold it.</li>
+        <li><b>Handoffs are instantaneous.</b> When a finger's force drops in the plan, the others take the load within the
+          same step, with no velocity built up. In Drake an unsupported ball falls 49&nbsp;mm in the first 0.1&nbsp;s.</li>
+      </ul>
+
+      <h4 class="title is-5" id="why-no-gait">Why the fingers stay on the ball in physics, so there is no gait</h4>
+      <ul>
+        <li><b>The plan's re-grasps are lift-offs under load.</b> In the planning model (W<sub>r</sub>&nbsp;=&nbsp;0.1), a fingertip is
+          more than 3&nbsp;mm from the ball in 43&nbsp;% of finger-steps (up to 7&nbsp;mm). Its planned force never drops below 4.8&nbsp;N
+          (median 10.8&nbsp;N there), and not one finger-step has less than 0.5&nbsp;N. The plan never contains a release.</li>
+        <li><b>The controllers deliver the planned force, and a real fingertip only pushes when it touches.</b> To push 5–60&nbsp;N
+          it has to stay on the ball. In the same closed-loop Drake runs, the plan's next-step gap is above 3&nbsp;mm in
+          17–30&nbsp;% of finger-steps. The measured fingertip, however, is pressed a median 0.7–0.9&nbsp;mm <em>into</em> the ball
+          (Drake's contact is compliant). With the contact controller and OSC it never opens more than 0.2&nbsp;mm. With FF+pos and
+          FF+torque it exceeds 3&nbsp;mm in 0.03&nbsp;% of finger-time (at most 3.1–3.8&nbsp;mm). See (b) and (c).</li>
+        <li><b>So the planned 3–7&nbsp;mm lift-offs shrink to nothing.</b> The smoothing that lets the plan "lift" a finger while
+          it keeps pushing is the same thing that keeps the finger on the ball in reality. The ball turns by rolling and
+          sliding under the fingertips instead of being regrasped.</li>
+        <li><b>Less smoothing removes the force at a distance</b> (dashed curve: at κ&nbsp;=&nbsp;3000 a finger at rest pushes under
+          0.5&nbsp;N beyond about 1.3&nbsp;mm). The plan then has to really let go, and the ball drops at the handoff
+          (<a href="#update">section&nbsp;4</a>), because the remaining fingers must catch a ball that is already moving.</li>
+      </ul>
+      <figure class="figure-block">
+        <img src="./static/images/update/why_no_gait.png" alt="Planned force vs gap, planned vs measured fingertip gap">
+        <figcaption>Free Allegro sphere, κ&nbsp;=&nbsp;100, W<sub>r</sub>&nbsp;=&nbsp;0.1. (a) Planned force per finger-step vs fingertip
+          gap in the planning model, with the smoothed-contact force for a finger at rest (κ&nbsp;=&nbsp;100 solid, 3000 dashed).
+          (b) One closed-loop Drake run (contact controller): the gap the plan predicts for the next step (orange; planned
+          force dashed) and the gap Drake measures (blue; negative = pressed in). (c) Planned next-step gaps vs measured
+          gaps for all fingers in the four controllers that hold the ball. Script:
+          <code>experiments/05_planning_execution_gap/why_no_gait.py</code>.</figcaption>
+      </figure>
+
       <h3 class="title is-4">2. Why the ball first dropped: gains, not the plan</h3>
       <ul>
         <li><b>Default gains, slip at 0.26&nbsp;s.</b> At 0.2&nbsp;s the plan releases finger 1 and expects finger 2, 12–15&nbsp;mm
@@ -1472,7 +1515,7 @@
 
       <h3 class="title is-4">Why it isn't working</h3>
       <ol>
-        <li><b>Smoothing makes releasing unnecessary.</b> At κ&nbsp;=&nbsp;100 a finger 3–7&nbsp;mm away can still push 6–20&nbsp;N, so the
+        <li><b>Smoothing makes releasing unnecessary</b> (<a href="#why-no-gait">mechanism</a>). At κ&nbsp;=&nbsp;100 a finger 3–7&nbsp;mm away can still push 6–20&nbsp;N, so the
           optimum never sets a finger's force to zero. A real finger has to touch to push, so a controller that delivers the
           planned force keeps every finger on, and the object turns by rolling and sliding instead of gaiting.</li>
         <li><b>The cost can't fix it.</b> A stronger homing cost lifts the fingers further but makes the plan push harder from a
