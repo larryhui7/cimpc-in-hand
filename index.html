@@ -158,8 +158,9 @@
             turn out to be force at a distance: the planner never truly lets go. Raising the homing weight doesn't change
             that. Less smoothing (κ&nbsp;≥&nbsp;3000) does produce real releases, but in Drake the ball drops at the
             handoffs. With retuned gains, every feed-forward controller holds the ball for 8&nbsp;s by rolling and sliding,
-            with no gait. Even on the hinge, the planning-model gait has no real releases. Real gaits appear only when the
-            plans are executed without smoothing, where nothing can fall (16 releases on a rod in the exact plant).
+            with no gait. Even on the hinge, the planning-model gait has no real releases. Real gaits appear when the plans are
+            executed without smoothing (16 releases on a rod in the exact plant), and in Drake on the hinge, where the cost
+            has no use for a finger that isn't pushing (<a href="#gait-from-cost">why</a>).
             Rerunning experiments 01–04 on the free sphere in physics (693 runs) gives the same picture, and shows that
             on a free object contact discovery is limited by gravity, not the detection tolerance.
             <a href="#update">Evidence and explanation.</a>
@@ -190,7 +191,8 @@
           Without the homing cost there are none. <b>But in the planning model the lift-offs are not releases</b>, on the
           hinge or the free sphere: the lifted finger still pushes (≥&nbsp;4.4&nbsp;N at baseline on the hinge, 6–20&nbsp;N on the
           free sphere), and no homing weight up to 300× the default creates a real release, in the plan or in Drake with any
-          of the five low-level controllers (30 runs). Real releases appear only without smoothing.</p>
+          of the five low-level controllers (30 runs). Real releases appear without smoothing, and in Drake on the hinge, where the cost has no use for an idle finger;
+          on the free sphere every finger carries load (<a href="#gait-from-cost">where the gait comes from</a>).</p>
       </div></div>
       <div class="column is-half"><div class="finding">
         <span class="finding-num">3</span>
@@ -515,7 +517,7 @@
     <h2 class="title is-3 has-text-centered">Experiments</h2>
     <p class="has-text-centered intro-note">
       Nine experiments, each one script with fixed seeds (experiment 10 and the free-sphere follow-ups are in
-      <a href="#update">Why gaiting fails</a>; experiment <a href="#exp11">11</a>, the basin-of-convergence study, follows 09). Videos play while they're on screen. Each shows an oblique
+      <a href="#update">Why gaiting fails</a>; experiment <a href="#exp11">11</a>, the basin-of-convergence study, follows 09; experiment 12, where the gait comes from in the cost, is <a href="#gait-from-cost">section&nbsp;10</a> there). Videos play while they're on screen. Each shows an oblique
       and a top view (dots mark fingertips within 3&nbsp;mm of the object) and timelines of yaw, fingertip gaps and
       force, drift or solve time. Tags give the hand, the plant and the object. Experiments 01–04 ran on the hinge in the
       planning model; each now ends with its rerun on the free sphere in Drake physics (Allegro, December 2026).
@@ -539,7 +541,7 @@
             (median lead 3 steps for releases, 5 for re-contacts). A single N = 80 plan contains 3–4 re-grasps per finger.</li>
           <li><b>Homing drives gaiting.</b> With \(W_r = 0\) there are no re-grasps, and rotation stalls at 81&nbsp;% at the
             joint limits. With relaxed limits it reaches 100&nbsp;%, still with no re-grasps. More \(W_r\) gives more
-            re-grasps (12 at \(W_r\) = 3).</li>
+            re-grasps (12 at \(W_r\) = 3). How the cycle comes out of the cost, and why it becomes a real gait on the hinge but not on the free sphere: <a href="#gait-from-cost">experiment&nbsp;12</a>.</li>
           <li><b>κ.</b> In the planning model, gaiting appears only for κ ∈ [30, 300]. κ = 10 rotates the object almost
             entirely by force at a distance (97&nbsp;% of torque). <b>But executed in the exact plant, every κ from 10 to 1000
             still rotates fully with real gaiting.</b> Closed-loop replanning turns force-at-a-distance plans into real
@@ -2340,6 +2342,123 @@
         (force under 0.5&nbsp;N and gap over 1&nbsp;mm for 50&nbsp;ms) is one choice of threshold. All results are single,
         simulated runs.</p>
 
+      <h3 class="title is-4" id="gait-from-cost">10. Where the gait comes from in the cost, and why the hinge gaits but the free sphere doesn't</h3>
+      <p>Experiment 12 (<code>experiments/12_gait_from_cost/run.py</code>). Allegro, κ&nbsp;=&nbsp;100, N&nbsp;=&nbsp;10,
+        W<sub>r</sub>&nbsp;=&nbsp;0.1, 8&nbsp;s. The hinge and the free 1&nbsp;kg sphere run at the same speed and input bound
+        (0.29&nbsp;rad/s, u<sub>max</sub>&nbsp;=&nbsp;0.2, the free baseline), and each also at the hinge baseline
+        (0.79&nbsp;rad/s, u<sub>max</sub>&nbsp;=&nbsp;0.05). Each runs in the planning model, the exact plant and Drake
+        (contact controller and OSC). Single runs; the pipeline is deterministic.</p>
+      <div class="notification is-info is-light">
+        <b>Short answer.</b> The gait isn't written into the cost. It's what the optimizer does when tracking the object
+        (C<sub>o</sub>) carries a finger away from its home posture (C<sub>r</sub>), and going back in contact would drag
+        the object the wrong way: the finger lifts off to go home. Whether the lifted finger also <em>lets go</em>
+        depends on whether the cost still needs its force. <b>On the hinge it doesn't.</b> The hinge holds the ball, so
+        taking a finger's contact away <em>lowers</em> the optimal cost (median −42&nbsp;%). The planner parks the idle
+        fingers far from the ball, and in Drake they really leave it (9 releases at the hinge speed).
+        <b>On the free sphere it does.</b> Every finger carries part of the weight and the squeeze, so taking one away
+        <em>raises</em> the cost (+5 to +74&nbsp;% for index, middle and ring; without the thumb the ball is lost). The
+        optimum keeps every finger loaded, and at κ&nbsp;=&nbsp;100 it can do that across a 3–7&nbsp;mm gap. The lift-off
+        happens in position only, and in physics a loaded finger has to stay on the ball, so it slides instead.
+      </div>
+
+      <h4 class="title is-5">Step 1: the cost has no contact term, so the cycle comes from C<sub>o</sub> against C<sub>r</sub></h4>
+      <p>\(J = \sum_i \|q_{o,i} - q_{o,ref,i}\|^2_{W_o} + \|q_{r,i} - q_{r,ref}\|^2_{W_r} + \|u_i\|^2_{W_u}\). Nothing in
+        it says touch, let go or re-grasp. The cycle has three phases:</p>
+      <ol>
+        <li><b>Stroke.</b> To follow the yaw reference (C<sub>o</sub>), a finger in contact turns with the ball. Its
+          joints move away from \(q_{r,ref}\), and its posture cost climbs (figure, bottom row).</li>
+        <li><b>Return.</b> C<sub>r</sub> grows quadratically, so the finger has to go back. Sliding back along the
+          surface would drag the ball backwards and cost C<sub>o</sub>. On the hinge, lifted fingers push against the turn
+          in 86&nbsp;% of lifted finger-steps (median −0.04&nbsp;N·m, vs +0.28&nbsp;N·m in strokes). In experiment&nbsp;01,
+          forcing "keep pushing" starts at 13× the cost. The cheapest way back is off the surface, and the posture cost
+          falls during the lift-off.</li>
+        <li><b>Re-contact.</b> Back near its home posture, the finger can turn the ball again, so it returns.</li>
+      </ol>
+      <p>Without C<sub>r</sub> the cycle disappears: with W<sub>r</sub>&nbsp;=&nbsp;0 there are no lift-offs on the hinge
+        (both hands) or on the free sphere in the planning model (<a href="#exp01">experiment&nbsp;01</a>). With it, the
+        planning model has the cycle on both systems: 1–3 lift-offs per finger on the hinge and 5–6 on the free sphere.
+        <b>Neither has a real release at κ&nbsp;=&nbsp;100.</b> The lowest force on any finger is 1.4–3.9&nbsp;N on the hinge
+        and 4.8&nbsp;N on the free sphere.</p>
+      <figure class="figure-block">
+        <img src="./static/images/update/gait_from_cost_timeline.png" alt="Fingertip gap, force and posture cost of one finger, hinge vs free sphere">
+        <figcaption>One finger in the planning model, each system at its baseline speed (hinge 0.79&nbsp;rad/s, free
+          sphere 0.29&nbsp;rad/s). Grey: fingertip gap above 3&nbsp;mm. Bottom row: that finger's posture cost. It climbs while
+          the finger strokes with the ball and falls while it lifts off, on both systems. The difference is in the middle
+          row. The hinge finger parks 7–11&nbsp;mm away with about 5&nbsp;N for seconds at a time. The free-sphere finger
+          returns only 6–7&nbsp;mm and still pushes 6–8&nbsp;N.</figcaption>
+      </figure>
+
+      <h4 class="title is-5">Step 2: does the cost need that finger? The ghost-finger test</h4>
+      <p>The cycle is geometric. What decides whether a lifted finger also stops pushing is whether the cost is better or
+        worse off without its force. We measured that directly. At every second MPC step of the planning-model runs, we
+        re-solved the 1&nbsp;s horizon twice (50 DDP iterations, best of two warm starts): once normally, and once in a
+        model where finger&nbsp;j has no collision geometry, so it can't touch the object. The difference
+        \(J^*_{\text{no } j} - J^*\) is what that finger's contact is worth to the cost (39 states × 4 fingers per system,
+        0.29&nbsp;rad/s).</p>
+      <div class="table-container"><table class="table is-narrow is-striped is-fullwidth">
+        <thead><tr><th></th><th>Hinge</th><th>Free sphere</th></tr></thead>
+        <tbody>
+          <tr><td>Median cost change without a lifted finger</td><td>−0.15 (−42&nbsp;%)</td><td>+0.04 (+39&nbsp;%)</td></tr>
+          <tr><td>Median cost change without a finger in a stroke</td><td>−0.03 (−43&nbsp;%)</td><td>+0.03 (+33&nbsp;%)</td></tr>
+          <tr><td>States where removing the finger <em>raises</em> the cost</td><td>1&nbsp;% (lifted), 18&nbsp;% (stroke)</td><td>79&nbsp;% (lifted), 88&nbsp;% (stroke)</td></tr>
+          <tr><td>Which term changes</td><td>C<sub>r</sub> only; C<sub>o</sub> unchanged</td><td>C<sub>r</sub> for index, middle and ring (+20&nbsp;/ +5&nbsp;/ +74&nbsp;%); C<sub>o</sub> for the thumb (median +47: the ball is lost)</td></tr>
+          <tr><td>Fingers' total vertical force on the object</td><td>anything (median 2.9&nbsp;N; the hinge takes the rest)</td><td>9.81&nbsp;N at every step</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><b>Hinge: a finger's contact is a liability.</b> The hinge carries the ball, and the yaw reference needs only
+          one pusher. Removing any finger lowers the optimal cost, entirely through C<sub>r</sub>: without contact, the
+          finger can go home without dragging the ball. Nothing in the cost holds a finger on, so the optimizer parks the
+          fingers that aren't pushing, 73–84&nbsp;% of finger-time more than 3&nbsp;mm away and up to 30&nbsp;mm. Their force
+          sits on the at-rest barrier curve (figure, b: blue), so it's what the smoothing leaves, not something the plan
+          asks for. At the hinge speed (0.79&nbsp;rad/s), the finger that is pushing <em>is</em> needed (+28&nbsp;% without
+          it, in C<sub>o</sub>). A lifted one still isn't (−13&nbsp;%).</li>
+        <li><b>Free sphere: every finger carries load.</b> Without index, middle or ring, the other fingers must leave their
+          home postures to carry the weight and keep the squeeze, so C<sub>r</sub> rises. Without the thumb, the only finger
+          on the far side, the ball falls (C<sub>o</sub>). So the optimum keeps every finger loaded. C<sub>r</sub> still
+          brings each finger back, but only 3–7&nbsp;mm off the surface, and pushing harder than a finger at rest would
+          (figure, b: orange above the dashed curve; median 10.8&nbsp;N, never below 4.8&nbsp;N). That is the lift-off under
+          load of <a href="#plan-or-controller">section&nbsp;9</a>.</li>
+        <li><b>Caveat.</b> A ghost finger can also pass through the ball on its way home, which lowers C<sub>r</sub> in both
+          systems alike. On the free sphere the cost rises anyway.</li>
+      </ul>
+      <figure class="figure-block">
+        <img src="./static/images/update/gait_from_cost_evidence.png" alt="Ghost-finger cost change per finger and force vs gap, hinge vs free sphere">
+        <figcaption>Planning model, 0.29&nbsp;rad/s on both systems. (a) Change in the optimal 1&nbsp;s horizon cost when
+          finger&nbsp;j can't touch the object (symlog scale; one dot per MPC state; black bar = median). Below zero, the
+          cost is better off without that finger. (b) Force on the object against the gap of each finger's closest link,
+          every finger-step. Dashed: the smoothed force of a finger at rest, \(2\mu/(\kappa\phi)\). Lifted hinge fingers sit
+          on it; lifted free-sphere fingers sit above it.</figcaption>
+      </figure>
+
+      <h4 class="title is-5">Step 3: what each plant does with the plan</h4>
+      <div class="table-container"><table class="table is-narrow is-striped is-fullwidth">
+        <thead><tr><th></th><th>Planning model</th><th>Exact plant</th><th>Drake, contact ctrl.</th><th>Drake, OSC</th></tr></thead>
+        <tbody>
+          <tr><td>Hinge, 0.29&nbsp;rad/s</td><td>6 lift-offs, 0 releases</td><td>3 releases</td><td>held, 3 releases (max gap 4.3&nbsp;mm)</td><td>held, 0</td></tr>
+          <tr><td>Free, 0.29&nbsp;rad/s</td><td>22 lift-offs, 0 releases</td><td>14 releases, held (drift 1.1&nbsp;mm)</td><td>held, 0 (max gap 1.0&nbsp;mm)</td><td>held, 0</td></tr>
+          <tr><td>Hinge, 0.79&nbsp;rad/s (experiment 01 speed)</td><td>9 lift-offs, 0 releases</td><td>7 releases</td><td>held, <b>9 releases, all four fingers</b> (gaps up to 32&nbsp;mm)</td><td>held, 2</td></tr>
+          <tr><td>Free, 0.79&nbsp;rad/s</td><td>plan fails in its own model (77&nbsp;%, drift 80&nbsp;mm)</td><td>11 releases, drift 17&nbsp;mm</td><td>dropped at 2.32&nbsp;s, 1 release</td><td>dropped at 2.05&nbsp;s, 1 release</td></tr>
+        </tbody>
+      </table></div>
+      <ul>
+        <li><b>Exact plant: both systems gait, and the free sphere stays held</b> (14 releases, 1.1&nbsp;mm drift). Without
+          smoothing, a finger off the ball carries nothing. Without inertia, the other fingers take its load within the step.
+          So the task allows a gait. What prevents it on the free sphere is the smoothed plan's force across a gap, combined
+          with real physics.</li>
+        <li><b>Drake: the hinge gaits and the free sphere doesn't.</b> At the hinge speed, the plan parks lifted fingers far
+          away and asks only about 5&nbsp;N of them (median 5.6&nbsp;N), so the controller follows them off the ball: 9 real
+          releases with the contact controller, all four fingers, ball held. On the free sphere, the plan keeps lifted fingers
+          close and loaded. The force feed-forward keeps them on, and the ball turns by rolling and sliding.</li>
+        <li><b>Task speed also matters.</b> At 0.29&nbsp;rad/s even the hinge barely gaits in Drake (0–3 short releases), because
+          133° in 8&nbsp;s needs little finger travel. The gait shows at 0.79&nbsp;rad/s (362°). The free sphere can't be run that
+          fast: the plan fails in its own model, and Drake drops the ball at about 2&nbsp;s.</li>
+        <li><b>So do the gains.</b> Because the hinge holds the ball, the hinge-tuned contact controller weighs force at only
+          W<sub>F</sub>&nbsp;=&nbsp;0.001 (free sphere: 0.1). With the free-sphere gains, the hinge still gaits at 0.79&nbsp;rad/s,
+          but less: 1 release with the contact controller (9 with its own gains) and 3 with OSC (2). The free sphere needs its
+          force-heavy gains just to hold the ball (<a href="#update">section&nbsp;2</a>).</li>
+      </ul>
+
       <h3 class="title is-4">Why it isn't working</h3>
       <ol>
         <li><b>Smoothing makes releasing unnecessary</b> (<a href="#why-no-gait">mechanism</a>). At κ&nbsp;=&nbsp;100 a finger 3–7&nbsp;mm away can still push 6–20&nbsp;N, so the
@@ -2363,7 +2482,8 @@
           Exact feed-forward drops the ball and stiff tracking follows the plan's positions, which stop 1–3&nbsp;mm short of
           the object.</li>
         <li><b>Where nothing can fall, gaiting is real.</b> On a hinge, without smoothing, the exact plant releases every finger
-          (14–17 releases on the rod). The open problem is not discovering a gait. It is <em>holding</em> an unconstrained
+          (14–17 releases on the rod), and in Drake the hinge gaits too (9 releases at 0.79&nbsp;rad/s, all four fingers), because
+          the cost has no use for a finger that isn't pushing (<a href="#gait-from-cost">section&nbsp;10</a>). The open problem is not discovering a gait. It is <em>holding</em> an unconstrained
           object while a finger is off it.</li>
         <li><b>On a free object, discovery has to beat gravity.</b> In physics the Allegro catches the ball from 2–3&nbsp;mm, not
           from the 25&nbsp;mm detection tolerance. The ball falls about 49&nbsp;mm during the first 0.1&nbsp;s plan step, so contacts the
