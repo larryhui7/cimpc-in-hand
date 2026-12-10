@@ -519,6 +519,7 @@
       and a top view (dots mark fingertips within 3&nbsp;mm of the object) and timelines of yaw, fingertip gaps and
       force, drift or solve time. Tags give the hand, the plant and the object. Experiments 01–04 ran on the hinge in the
       planning model; each now ends with its rerun on the free sphere in Drake physics (Allegro, December 2026).
+      Experiment <a href="#exp13">13</a> asks when the quasi-dynamic assumption itself breaks down.
     </p>
 
     <!-- 01 -->
@@ -1278,6 +1279,148 @@
           error, orientation error, measured fingertip gaps, measured contact forces. Script and full report:
           <code>experiments/11_basin_of_convergence/</code> (<code>run.py</code>, <code>report.py</code>, <code>TAKEAWAYS.md</code>).</figcaption>
       </figure>
+    </div>
+
+    <!-- 13 -->
+    <div class="experiment" id="exp13">
+      <h3 class="title is-4"><span class="exp-num">13</span> When does the quasi-dynamic assumption break down?</h3>
+      <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag is-light">free sphere</span><span class="tag plant-model">planning model + exact CQDC</span><span class="tag plant-physics">Drake physics</span></div>
+      <div class="content">
+        <p><b>Question.</b> The planner's model is quasi-dynamic: it has no object inertia and no momentum. The hypothesis was
+          that Π<sub>rot</sub>&nbsp;=&nbsp;J/(bT), the inertial relaxation time J/b over the maneuver time T, predicts when that model
+          stops describing a free sphere held by the hand. We treated this as a hypothesis to test, not a result.</p>
+        <p><b>What the planner actually models</b> (read from qsim's source).
+          The fingers are massless springs to the command (K<sub>p</sub>), with no damping, link inertia or armature.
+          The object has no previous velocity. Its only "mass" is a regularizing damper that the CI-MPC code sets via
+          <code>unactuated_mass_scale</code>&nbsp;=&nbsp;K<sub>p</sub>h/b: 0.5&nbsp;N·s/m in translation and
+          3.2·10<sup>−4</sup>&nbsp;N·m·s/rad in rotation.
+          That damper is numerical, not a physical damping, and we don't treat it as one.
+          Contact is rigid (exact), or rigid plus log-barrier smoothing (κ).
+          Drake adds what the model leaves out: object inertia, hand inertia and PD damping, and compliant contact.</p>
+        <p><b>Setup.</b>
+          The ball starts held in the touching grasp. A smooth minimum-jerk yaw of Θ&nbsp;=&nbsp;0.2&nbsp;rad (and 0.6) is run over
+          T&nbsp;=&nbsp;0.125–4&nbsp;s.
+          Two physical parameters are swept independently in Drake:
+          the object's inertia, scaled ×1–256 with mass, size, friction and contact fixed (a <em>numerical isolation
+          experiment</em>), and a physical viscous damping b<sub>add</sub>&nbsp;=&nbsp;0–1&nbsp;N·m·s/rad on the object.
+          Fixed throughout: κ&nbsp;=&nbsp;100, detection tolerance, horizon, gains, solver budget, torque limits and dt
+          (dt checked at 0.5 and 0.25&nbsp;ms: under 5&nbsp;% change). Nothing was retuned.</p>
+        <ul>
+          <li><b>Open loop.</b> Drake and qsim get identical commands and the same impedance.
+            Every 20&nbsp;ms, qsim predicts one planner step from the matched Drake state.
+            Run with both the smoothed and the exact model, plus whole-maneuver rollouts and kicks to an initial angular velocity.
+            Validity threshold, fixed before the sweep: error ≤ 0.2 of the commanded step (sensitivity checked at 0.1 and 0.5).</li>
+          <li><b>Closed loop.</b> CI-MPC with the tuned contact controller tracks the same maneuver in Drake.</li>
+        </ul>
+        <p>About 450 trials in all.</p>
+        <div class="notification is-info is-light">
+          <b>Short answer: Π<sub>rot</sub> doesn't predict it.</b>
+          We identified the held ball in Drake. It sits in a stiff torsional spring, k<sub>θ</sub>&nbsp;≈&nbsp;52&nbsp;N·m/rad (fingers
+          plus contacts), with damping ≈&nbsp;0.42&nbsp;+&nbsp;b<sub>add</sub>.
+          The quasi-dynamic model is wrong by that spring's <em>lag</em>:
+          e&nbsp;≈&nbsp;(J·α&nbsp;+&nbsp;b<sub>add</sub>·ω)/k<sub>θ</sub>.
+          In dimensionless form,
+          e/Θ&nbsp;≈&nbsp;5.8·J/(k<sub>θ</sub>T²)&nbsp;+&nbsp;1.9·b<sub>add</sub>/(k<sub>θ</sub>T).
+          Π<sub>rot</sub> is just the <em>ratio</em> of those two terms. It says which lag dominates, not how big the error is.
+        </div>
+        <ul>
+          <li><b>The lag group Π<sub>lag</sub> collapses the error and Π<sub>rot</sub> does not.</b>
+            <table class="table is-narrow">
+              <thead><tr><th>error</th><th>Π<sub>lag</sub></th><th>Π<sub>rot</sub></th></tr></thead>
+              <tbody>
+                <tr><td>one-step (exact model)</td><td>ρ&nbsp;=&nbsp;0.85, spread 0.14&nbsp;decades</td><td>ρ&nbsp;=&nbsp;0.55, spread 0.41</td></tr>
+                <tr><td>whole-maneuver rollout</td><td>ρ&nbsp;=&nbsp;0.93</td><td>ρ&nbsp;=&nbsp;0.59</td></tr>
+                <tr><td>closed-loop tracking</td><td>ρ&nbsp;=&nbsp;0.93, spread 0.07&nbsp;decades</td><td>ρ&nbsp;=&nbsp;0.63</td></tr>
+              </tbody>
+            </table>
+            Spread is the error difference between trials with equal Π. Trials sharing the same Π<sub>rot</sub> differ by 3–11×.</li>
+          <li><b>Adding real damping makes the model <em>less</em> valid, the opposite of what Π<sub>rot</sub> predicts.</b>
+            The model has no physical damping to match, so the ball lags by b·ω/k<sub>θ</sub>.
+            Example: b<sub>add</sub>&nbsp;=&nbsp;1 and T&nbsp;=&nbsp;1&nbsp;s gives 0.50° of error against 0.05° without the damping
+            (the lag estimate is 0.41°).
+            The hand's own damping doesn't cause lag, because it acts relative to the commanded finger motion.</li>
+          <li><b>The planner's real error is mostly smoothing.</b> At κ&nbsp;=&nbsp;100 the smoothed model is off by ~0.44° per step
+            even at rest; the exact model is off by 0.10°. That bias alone invalidates 39 of the 114 maneuvers. It doesn't depend on
+            inertia, and no inertial group predicts it.
+            At the 0.2 threshold, the smoothed model is valid in 25 of 114 maneuvers; the exact model in 64.
+            The remaining failures are contact slip (27), damping lag (16) and inertial lag (7).</li>
+          <li><b>Momentum matters only once the grasp slips.</b> After a kick, the held ball coasts about ω₀√(J/k<sub>θ</sub>) and
+            springs back, so the model's "no coasting" is right about where the ball ends up.
+            Once ω₀√(Jk<sub>θ</sub>) exceeds the friction torque (~1.8&nbsp;N·m), the ball spins in the grasp, by up to 56°,
+            while the model predicts 0°.</li>
+          <li><b>Closed loop: replanning hides the error but doesn't remove it.</b>
+            CI-MPC tracked 40 of 44 maneuvers, with no drops.
+            The 4 that tracked poorly are the fastest, highest-inertia ones (T&nbsp;=&nbsp;0.25&nbsp;s, inertia ×256, or ×64 with
+            b<sub>add</sub>&nbsp;=&nbsp;1).
+            The peak tracking error roughly equals the planner's own one-step prediction error (median ratio 0.9):
+            the ball lags by exactly what the model can't foresee, and replanning only corrects it afterwards.
+            <b>36 of the 40 successful runs had prediction errors above the validity threshold.</b>
+            A successful closed-loop run does not validate the quasi-dynamic model.</li>
+          <li><b>The κ sweep (secondary) points to inertia, not smoothing.</b> The worst case (inertia ×256, T&nbsp;=&nbsp;0.25&nbsp;s)
+            misses by 7–8° at every κ from 50 to 5000. Less smoothing only adds slip.</li>
+          <li><b>Caveats.</b>
+            One grasp, one rotation axis and one controller, so k<sub>θ</sub> and the thresholds are specific to them.
+            Inertia above ×1.7 can't be realized physically in this sphere; it is a numerical isolation.
+            The 0.6&nbsp;rad open-loop command isn't grasp-preserving: the fingertips roll off and the ball falls even when the
+            maneuver is slow. That is a failure of the command, not of the model.
+            No universal threshold is claimed. With six coupled degrees of freedom, the proper criterion is per mode of the
+            grasp's mass, damping and stiffness matrices. A single ratio works here only because the maneuver excites one mode.</li>
+        </ul>
+      </div>
+      <figure class="figure-block">
+        <img src="./static/images/exp13/collapse_exact.png" alt="Open-loop error vs candidate dimensionless groups">
+        <figcaption>Open-loop, one step (h&nbsp;=&nbsp;0.1&nbsp;s): exact CQDC vs Drake from matched states, static bias removed.
+          Colour is the inertia scale, marker is b<sub>add</sub>, size grows with T. The dotted line in the right panel is the lag prediction.</figcaption>
+      </figure>
+      <div class="columns">
+        <div class="column"><figure class="figure-block">
+          <img src="./static/images/exp13/traj_open.png" alt="Drake yaw and quasi-dynamic one-step predictions">
+          <figcaption>Drake yaw (black) and one-step QD predictions (blue exact, red smoothed). The ball turns ~1.4× the
+            tip azimuth because the tips roll; QD gets that right when it is valid.</figcaption>
+        </figure></div>
+      </div>
+      <div class="columns">
+        <div class="column"><figure class="figure-block">
+          <img src="./static/images/exp13/equal_pi.png" alt="Equal-Pi comparison sets">
+          <figcaption>Explicit equal-Π sets (b<sub>add</sub>&nbsp;=&nbsp;0): neither Π<sub>rot</sub> nor Π<sub>k</sub> alone gives equal errors.</figcaption>
+        </figure></div>
+        <div class="column"><figure class="figure-block">
+          <img src="./static/images/exp13/rollout.png" alt="Whole-maneuver rollout error">
+          <figcaption>Whole-maneuver QD rollout vs Drake. Flat at the ~2&nbsp;% static floor up to Π<sub>lag,Θ</sub>&nbsp;≈&nbsp;0.02, past 10&nbsp;% at ≈&nbsp;0.08.</figcaption>
+        </figure></div>
+      </div>
+      <figure class="figure-block">
+        <img src="./static/images/exp13/open_maps.png" alt="Open-loop error maps">
+        <figcaption>Open-loop error over inertia × T for each damping. Top: exact CQDC (inertia and damping only).
+          Bottom: the smoothed planner model, where the smoothing bias dominates slow maneuvers.</figcaption>
+      </figure>
+      <figure class="figure-block">
+        <img src="./static/images/exp13/closed_maps.png" alt="Closed-loop tracking maps">
+        <figcaption>Closed-loop CI-MPC in Drake: category, max tracking error and max slip per cell. Right: tracking error vs
+          Π<sub>lag,Θ</sub> (marker edge colour = category).</figcaption>
+      </figure>
+      <div class="columns">
+        <div class="column"><figure class="figure-block">
+          <img src="./static/images/exp13/ident.png" alt="Grasp identification">
+          <figcaption>Fixed-grasp identification: J<sub>eff</sub>&nbsp;=&nbsp;J<sub>obj</sub>&nbsp;+&nbsp;0.9·10<sup>−3</sup>,
+            b<sub>eff</sub>&nbsp;≈&nbsp;0.42&nbsp;+&nbsp;b<sub>add</sub>, k<sub>θ</sub>&nbsp;≈&nbsp;52&nbsp;N·m/rad.</figcaption>
+        </figure></div>
+        <div class="column"><figure class="figure-block">
+          <img src="./static/images/exp13/velocity.png" alt="Initial-velocity tests">
+          <figcaption>Initial angular velocity: QD (no momentum) is fine until Π<sub>slip</sub>&nbsp;=&nbsp;ω₀√(Jk<sub>θ</sub>)/τ<sub>μ</sub> nears 1.</figcaption>
+        </figure></div>
+      </div>
+      <div class="columns">
+        <div class="column"><figure class="figure-block">
+          <img src="./static/images/exp13/closed_traj.png" alt="Closed-loop trajectories">
+          <figcaption>Closed-loop yaw vs reference, with the planner's one-step prediction error (red).</figcaption>
+        </figure></div>
+        <div class="column"><figure class="figure-block">
+          <img src="./static/images/exp13/kappa.png" alt="Kappa sweep">
+          <figcaption>Secondary κ sweep: the inertial failure doesn't depend on κ. Script and full derivation:
+            <code>experiments/13_quasi_dynamic_validity/</code> (<code>run.py</code>, <code>report.py</code>, <code>TAKEAWAYS.md</code>).</figcaption>
+        </figure></div>
+      </div>
     </div>
   </div>
 </section>
@@ -2098,7 +2241,7 @@
 
       <h3 class="title is-4">Limitations</h3>
       <ul>
-        <li>Experiments 01–04 and 07 use the quasi-dynamic model (smoothed or exact). 05, 06, 08 and 10 use second-order physics; 11 runs all three plants.
+        <li>Experiments 01–04 and 07 use the quasi-dynamic model (smoothed or exact). 05, 06, 08 and 10 use second-order physics; 11 runs all three plants; 13 compares the quasi-dynamic model with Drake directly.
           The free-sphere study covers the Allegro only, with one run per setting (the pipeline is deterministic, but we haven't
           tested noise or seeds).</li>
         <li>The Allegro is covered by the gain tuning and single video runs, not full sweeps. Its grasp IK can't open the fingers
