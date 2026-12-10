@@ -519,7 +519,7 @@
       and a top view (dots mark fingertips within 3&nbsp;mm of the object) and timelines of yaw, fingertip gaps and
       force, drift or solve time. Tags give the hand, the plant and the object. Experiments 01–04 ran on the hinge in the
       planning model; each now ends with its rerun on the free sphere in Drake physics (Allegro, December 2026).
-      Experiment <a href="#exp13">13</a> asks when the quasi-dynamic assumption itself breaks down.
+      Experiment <a href="#exp13">13</a> asks when the quasi-dynamic assumption itself breaks down. Experiment <a href="#exp14">14</a> measures how κ changes the optimizer's convergence and compute.
     </p>
 
     <!-- 01 -->
@@ -1421,6 +1421,180 @@
             <code>experiments/13_quasi_dynamic_validity/</code> (<code>run.py</code>, <code>report.py</code>, <code>TAKEAWAYS.md</code>).</figcaption>
         </figure></div>
       </div>
+    </div>
+
+    <!-- 14 -->
+    <div class="experiment" id="exp14">
+      <h3 class="title is-4"><span class="exp-num">14</span> Convergence and compute vs κ: less smoothing costs more and converges less</h3>
+      <div class="content">
+        <p><b>Question.</b> How does the contact smoothing κ change the optimization itself: iterations, termination, objective
+          and wall-clock time? And how do those relate to physical success on the free sphere?</p>
+        <p><b>Setup.</b> The repo's free-rotation task: Allegro, free 6-DOF sphere (1&nbsp;kg, gravity, held only by the fingers),
+          rotate about z at 0.29&nbsp;rad/s for 8&nbsp;s, start with the tips 1&nbsp;mm off the ball. κ&nbsp;∈&nbsp;{50, 100, 500, 1000,
+          2000, 5000} changes <em>only</em> the planner. Everything else is fixed:</p>
+          <ul>
+            <li>the start state, the reference and the cost weights;</li>
+            <li>N&nbsp;=&nbsp;10, the 25&nbsp;mm detection tolerance and u<sub>max</sub>;</li>
+            <li>the solver tolerances, with an iteration budget of 100 for the first solve and 20 for each later one;</li>
+            <li>the Drake plant, and the contact controller's gains, which were tuned at κ&nbsp;=&nbsp;100 and <b>not retuned</b>.</li>
+          </ul>
+          <ul>
+            <li><b>Smoothing convention.</b> We checked it in qsim's source: it solves
+              \(\min_v \kappa(\tfrac12 v^\top Qv - \tau_h^\top v) - \sum\log(w_0^2-\|w_t\|^2)\), so the barrier weight is 1/κ.
+              Numerically, a finger 10&nbsp;mm away pushes 5.9&nbsp;N at κ&nbsp;=&nbsp;50 and 0.06&nbsp;N at κ&nbsp;=&nbsp;5000.</li>
+            <li><b>The objective</b> is exactly tracking + homing + effort + terminal; the barrier lives in the dynamics, not in the
+              objective. Because each κ's objective is measured in its own model, each plan is also re-scored in two common
+              models: the exact unsmoothed CQDC and the κ&nbsp;=&nbsp;100 model.</li>
+            <li><b>Solve time</b> is the wall-clock time of one box-DDP call: rollouts, linearizations, backward passes and line
+              search. It excludes cost construction, the controller and the physics.</li>
+            <li><b>Runs.</b> Everything is deterministic, so repeats measure timing only: 10 repeats for the matched solve,
+              3 per κ for the closed loop. They ran sequentially on one idle machine (Apple M5 Pro, Python 3.13, Drake 1.58).</li>
+          </ul>
+
+        <p><b>A. Matched initial optimization</b> (same x₀ and U&nbsp;=&nbsp;0 for every κ, budget 100). This isolates the
+          optimizer.</p>
+        <div class="table-container">
+        <table class="table is-narrow is-striped is-fullwidth">
+          <thead><tr><th>κ</th><th>Iterations (all accepted)</th><th>Solve time, median [min–max]</th><th>ms / iteration</th>
+            <th>Objective, own model: initial → final</th><th>Final plan in exact contact</th><th>Final plan in κ&nbsp;=&nbsp;100 model</th></tr></thead>
+          <tbody>
+            <tr><td>50</td><td>21</td><td>0.51&nbsp;s [0.50–0.51]</td><td>24.2</td><td>22.4 → 0.038</td><td>4.06</td><td>0.97</td></tr>
+            <tr><td>100</td><td>68</td><td>1.76&nbsp;s [1.75–1.77]</td><td>25.9</td><td>32.6 → 0.035</td><td>1.78</td><td>0.035</td></tr>
+            <tr><td>500</td><td>34</td><td>0.94&nbsp;s [0.93–0.96]</td><td>27.6</td><td>50.4 → 0.032</td><td>0.48</td><td>1.74</td></tr>
+            <tr><td>1000</td><td>48</td><td>1.34&nbsp;s [1.34–1.40]</td><td>28.0</td><td>58.1 → 0.030</td><td>0.27</td><td>3.09</td></tr>
+            <tr><td>2000</td><td>43</td><td>1.25&nbsp;s [1.25–1.27]</td><td>29.2</td><td>68.3 → 0.026</td><td>0.15</td><td>6.60</td></tr>
+            <tr><td>5000</td><td>82</td><td>3.18&nbsp;s [3.17–3.26]</td><td>38.8</td><td>80.7 → 0.028</td><td>0.077</td><td>5.00</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="intro-note">Every solve stopped on the relative-cost tolerance (10<sup>−5</sup>), with no rejected steps and no
+          failures, and all 10 repeats reproduced the same iterates. Every plan starts from the same objective in exact
+          contact, 97.1.</p>
+
+        <p><b>B. Closed-loop free rotation in Drake</b>, using the existing warm-start policy (the shifted previous plan).
+          Closed-loop states diverge across κ, so these are operational results, not a controlled optimizer comparison.
+          "In the hand" means until the ball is 30&nbsp;mm below its start. The website's speed detector fires earlier, on a
+          transient rattle: at 1.56&nbsp;s for κ&nbsp;=&nbsp;2000 and 1.68&nbsp;s for κ&nbsp;=&nbsp;5000.</p>
+        <div class="table-container">
+        <table class="table is-narrow is-striped is-fullwidth">
+          <thead><tr><th>κ</th><th>Outcome</th><th>Mean |yaw error| in the hand</th><th>Warm solves in the hand: median [p10–p90]</th>
+            <th>Median iterations</th><th>At the 20-iteration limit</th><th>Converged</th><th>Solver failures</th><th>ms / iteration</th></tr></thead>
+          <tbody>
+            <tr><td>50</td><td><b>held 8&nbsp;s</b>, 99&nbsp;%</td><td>1.66°</td><td>449&nbsp;ms [287–693]</td><td>16</td><td>33&nbsp;%</td><td>67&nbsp;%</td><td>0</td><td>28</td></tr>
+            <tr><td>100</td><td><b>held 8&nbsp;s</b>, 99&nbsp;%</td><td>1.06°</td><td>539&nbsp;ms [355–885]</td><td>20</td><td>48&nbsp;%</td><td>52&nbsp;%</td><td>0</td><td>28</td></tr>
+            <tr><td>500</td><td><b>held 8&nbsp;s</b>, 100&nbsp;%</td><td>0.54°</td><td>623&nbsp;ms [474–745]</td><td>20</td><td>56&nbsp;%</td><td>44&nbsp;%</td><td>0</td><td>32</td></tr>
+            <tr><td>1000</td><td><b>held 8&nbsp;s</b>, 99&nbsp;%</td><td>0.57°</td><td>679&nbsp;ms [461–1048]</td><td>20</td><td>68&nbsp;%</td><td>32&nbsp;%</td><td>0</td><td>36</td></tr>
+            <tr><td>2000</td><td>fell at 5.0&nbsp;s</td><td>0.97°</td><td>755&nbsp;ms [615–997]</td><td>20</td><td>80&nbsp;%</td><td>20&nbsp;%</td><td>0</td><td>38</td></tr>
+            <tr><td>5000</td><td>fell at 1.9&nbsp;s (spun +23° first)</td><td>2.80°</td><td>909&nbsp;ms [695–1290]</td><td>20</td><td>95&nbsp;%</td><td>0&nbsp;%</td><td>3 (1 per repeat)</td><td>46</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="intro-note">There were 237 warm solves in the hand per κ over 3 repeats; fewer once the ball falls (147 at
+          κ&nbsp;=&nbsp;2000, 57 at 5000). The first, cold solve took 0.5–5.2&nbsp;s. Solves after a fall are reported separately in
+          the CSV, not here: with nothing left to hold they are fast (median 23–171&nbsp;ms). No solve ended on a line-search
+          failure. Repeat 0, which ran first, was 0–45&nbsp;% slower than repeats 1–2, which agree within 3&nbsp;%; we report this
+          as spread rather than drop it. Executed in the planning model instead of Drake, every κ rotates at least
+          99.6&nbsp;% with at most 2.5&nbsp;mm drift, so that model can't tell which κ drop the ball.</p>
+
+        <ul>
+          <li><b>Each iteration gets more expensive as κ grows</b>: 24 → 39&nbsp;ms in the matched solve, 28 → 46&nbsp;ms in the
+            closed loop. This fits a stiffer barrier making each smoothed CQDC solve harder; we didn't profile inside qsim. The
+            same trend holds for warm-started solves from three common mid-rotation states (445–500&nbsp;ms at κ&nbsp;=&nbsp;50,
+            820–1020&nbsp;ms at 5000).</li>
+          <li><b>Iteration count alone is ambiguous.</b> Cold matched solves converge at every κ, with no monotonic trend (21–82
+            iterations). In the closed loop, the warm-started solves increasingly <em>run out of budget</em>: 33&nbsp;% stop at
+            the 20-iteration limit at κ&nbsp;=&nbsp;50 and 95&nbsp;% at 5000. Fewer iterations is only better when the solve
+            actually converged.</li>
+          <li><b>A smaller planner cost doesn't mean better manipulation.</b> Every κ reaches about 0.03 in its own model.
+            Re-scored in exact contact, the ranking reverses: κ&nbsp;=&nbsp;5000's plan scores best (0.077) and κ&nbsp;=&nbsp;50's worst
+            (4.06). Yet in Drake, κ&nbsp;=&nbsp;5000 drops the ball and κ&nbsp;=&nbsp;50 holds it. The objective measures agreement with
+            a model, not physical success.</li>
+          <li><b>Physically, κ&nbsp;≤&nbsp;1000 hold and track</b>, best at 500–1000 (0.5–0.6°), and <b>κ&nbsp;≥&nbsp;2000 lose the
+            ball</b> with gains tuned at κ&nbsp;=&nbsp;100. This matches experiment <a href="#exp11">11</a> and the
+            <a href="#why-not-higher-kappa">higher-κ sweep</a>. No κ runs in real time: the median solve is 4.5–9× the
+            100&nbsp;ms step.</li>
+        </ul>
+        <p><b>Caveats.</b></p>
+          <ul>
+            <li>There is one deterministic trajectory per κ.</li>
+            <li>The tips start 1&nbsp;mm off the ball. Experiment 11 found κ&nbsp;=&nbsp;5000 holds from touching tips.</li>
+            <li>The gains were tuned at κ&nbsp;=&nbsp;100 only.</li>
+            <li>The DDP is in Python, timed on one machine.</li>
+            <li>"Converged" means the relative-cost tolerance stopped the solver, not that the plan is good.</li>
+          </ul>
+      </div>
+      <figure class="figure-block">
+        <img src="./static/images/exp14/kappa_matched.png" alt="Matched initial optimization vs kappa">
+        <figcaption>A, matched initial solve: (a) objective vs iteration and (b) vs elapsed time, each in its own κ model;
+          (c) iterations and termination; (d) initial and final objective, with the final plan re-scored in exact contact and in
+          the κ&nbsp;=&nbsp;100 model; (e) final objective by term; (f) solve time (median, min–max of 10 repeats) and time per
+          iteration.</figcaption>
+      </figure>
+      <figure class="figure-block">
+        <img src="./static/images/exp14/kappa_closed.png" alt="Closed-loop solve statistics vs kappa">
+        <figcaption>B, closed loop in Drake: (a) solve time of every warm-started solve while the ball is in the hand, over 3
+          repeats (×: first, cold solve); (b) iterations; (c) termination reasons; (d) yaw error and (e) ball height, repeat 0;
+          (f) matched warm-started solves from common mid-rotation states of the κ&nbsp;=&nbsp;100 run. Script, per-solve JSON and
+          CSV tables: <code>experiments/14_kappa_convergence/</code> (<code>run.py</code>, <code>report.py</code>,
+          <code>TAKEAWAYS.md</code>, <code>results/</code>).</figcaption>
+      </figure>
+      <div class="columns is-multiline">
+        <div class="column is-one-third"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/14/allegro_kappa50.jpg">
+    <source src="./static/videos/14/allegro_kappa50.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ = 50</b>: held 8&nbsp;s; warm solves in the hand median 426&nbsp;ms, 33% at the iteration limit</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-one-third"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/14/allegro_kappa100.jpg">
+    <source src="./static/videos/14/allegro_kappa100.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ = 100</b>: held 8&nbsp;s; warm solves in the hand median 742&nbsp;ms, 48% at the iteration limit</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-one-third"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/14/allegro_kappa500.jpg">
+    <source src="./static/videos/14/allegro_kappa500.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ = 500</b>: held 8&nbsp;s; warm solves in the hand median 690&nbsp;ms, 56% at the iteration limit</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-one-third"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/14/allegro_kappa1000.jpg">
+    <source src="./static/videos/14/allegro_kappa1000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ = 1000</b>: held 8&nbsp;s; warm solves in the hand median 897&nbsp;ms, 68% at the iteration limit</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-one-third"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/14/allegro_kappa2000.jpg">
+    <source src="./static/videos/14/allegro_kappa2000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ = 2000</b>: fell at 5.0&nbsp;s; warm solves in the hand median 929&nbsp;ms, 80% at the iteration limit</p>
+  </figcaption>
+</figure></div>
+        <div class="column is-one-third"><figure class="vid-card">
+  <video class="lazy-play" muted loop playsinline controls preload="none" poster="./static/thumbs/14/allegro_kappa5000.jpg">
+    <source src="./static/videos/14/allegro_kappa5000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ = 5000</b>: fell at 1.9&nbsp;s; warm solves in the hand median 1132&nbsp;ms, 95% at the iteration limit</p>
+  </figcaption>
+</figure></div>
+      </div>
+      <p class="has-text-centered intro-note">Repeat 0 of each κ (its solve times are the slower repeat). Panels: yaw vs reference, measured fingertip gaps, and solve time per MPC step against the 100&nbsp;ms real-time line.</p>
     </div>
   </div>
 </section>
@@ -3494,6 +3668,58 @@
   <figcaption>
     <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">vertical rod, free</span></div>
     <p><b>Vertical rod, free, physics, OSC</b>: <b>lost</b> at 0.50 s; no releases (untuned gains)</p>
+  </figcaption>
+</figure></div></div>
+</details>
+<details class="gallery-group">
+  <summary><span class="exp-num">14</span> Convergence and compute vs κ <span class="count">6 videos</span></summary>
+  <div class="columns is-multiline"><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/14/allegro_kappa50.jpg">
+    <source src="./static/videos/14/allegro_kappa50.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ = 50, contact controller</b>: held 8 s; median warm solve 426 ms, 33% at the iteration limit</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/14/allegro_kappa100.jpg">
+    <source src="./static/videos/14/allegro_kappa100.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ = 100, contact controller</b>: held 8 s; median warm solve 742 ms, 48% at the iteration limit</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/14/allegro_kappa500.jpg">
+    <source src="./static/videos/14/allegro_kappa500.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ = 500, contact controller</b>: held 8 s; median warm solve 690 ms, 56% at the iteration limit</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/14/allegro_kappa1000.jpg">
+    <source src="./static/videos/14/allegro_kappa1000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ = 1000, contact controller</b>: held 8 s; median warm solve 897 ms, 68% at the iteration limit</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/14/allegro_kappa2000.jpg">
+    <source src="./static/videos/14/allegro_kappa2000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ = 2000, contact controller</b>: fell at 5.0 s; median warm solve 929 ms, 80% at the iteration limit</p>
+  </figcaption>
+</figure></div><div class="column is-one-third"><figure class="vid-card">
+  <video class="gallery-video" controls playsinline preload="none" poster="./static/thumbs/14/allegro_kappa5000.jpg">
+    <source src="./static/videos/14/allegro_kappa5000.mp4" type="video/mp4">
+  </video>
+  <figcaption>
+    <div class="tags"><span class="tag is-dark">Allegro</span><span class="tag plant-physics">Drake physics</span><span class="tag is-light">free sphere</span></div>
+    <p><b>κ = 5000, contact controller</b>: fell at 1.9 s; median warm solve 1132 ms, 95% at the iteration limit</p>
   </figcaption>
 </figure></div></div>
 </details>
